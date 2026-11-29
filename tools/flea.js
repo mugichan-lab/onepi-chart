@@ -120,11 +120,10 @@ var OPBOX = (function () {
   async function loadBox() { return OPBOX; }
   async function refs() {
     try {
-      var idx = await fetch(RAW + "data/index.json", { cache: "no-store" }).then(function (r) { return r.json(); });
-      var d = await fetch(RAW + "data/" + idx[idx.length - 1] + ".json", { cache: "no-store" }).then(function (r) { return r.json(); });
-      var bx = JSON.parse(d.bx || "{}"), o = {};
-      Object.keys(bx).forEach(function (k) { var a = bx[k]; o[k] = a[6] ? Math.round(a[6] * 1.25) : (a[0] || null); });
-      return o;
+      // 詳細データは暗号化されているので、公開しているBOX中央値（data/pub の bmd）を使う
+      var idx = await fetch(RAW + "data/pub/index.json", { cache: "no-store" }).then(function (r) { return r.json(); });
+      var d = await fetch(RAW + "data/pub/" + idx[idx.length - 1] + ".json", { cache: "no-store" }).then(function (r) { return r.json(); });
+      return d.bmd || {};
     } catch (e) { return {}; }
   }
   async function yahoo(key, kw) {

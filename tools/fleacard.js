@@ -136,11 +136,12 @@ var OPBOX = (function () {
   async function targets() {
     var KL = await fetch(RAW + "tools/masterkeys.json", { cache: "no-store" }).then(function (r) { return r.json(); });
     var NM = await fetch(RAW + "tools/cardnames.json", { cache: "no-store" }).then(function (r) { return r.json(); });
-    var idx = await fetch(RAW + "data/index.json", { cache: "no-store" }).then(function (r) { return r.json(); });
+    // 詳細データは暗号化されているので、公開している中央値（data/pub の md）を使う
+    var idx = await fetch(RAW + "data/pub/index.json", { cache: "no-store" }).then(function (r) { return r.json(); });
     var price = {};
     for (var di = Math.max(0, idx.length - 4); di < idx.length; di++) {
-      var d = await fetch(RAW + "data/" + idx[di] + ".json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
-      ["sa", "cm"].forEach(function (f) { if (!d[f]) return; d[f].split(",").forEach(function (v, i) { if (v) price[i] = +v; }); });
+      var d = await fetch(RAW + "data/pub/" + idx[di] + ".json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+      if (d.md) d.md.split(",").forEach(function (v, i) { if (v) price[i] = +v; });
     }
     var list = [];
     KL.forEach(function (k, i) { if ((price[i] || 0) >= MIN_PRICE && NM[k] && !/^P-/.test(k)) list.push({ k: k, i: i, ref: price[i], id: NM[k][0], name: NM[k][1] }); });
