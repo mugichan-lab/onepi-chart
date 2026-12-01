@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="むぎチャート"><meta name="theme-color" content="#0b0a1d">
 <title>むぎチャート｜ワンピースカード相場チャート</title>
 <meta name="description" content="むぎチャートは、ONE PIECEカードゲーム（ワンピカ）のカード・未開封BOXの相場を毎日記録する価格チャートサイトです。販売価格・買取価格・スニダン・フリマ相場をまとめてチェック。">
-<link rel="icon" href="img/mugi.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/mugi-180.png"><link rel="manifest" href="manifest.json">
+<link rel="icon" href="img/mugi.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="img/app-180.png"><link rel="manifest" href="manifest.json">
 <script>if(/github\.io$/.test(location.hostname))location.replace("https://mugi-chart.com/"+location.search+location.hash)</script><link rel="canonical" href="https://mugi-chart.com/"><meta property="og:url" content="https://mugi-chart.com/"><meta property="og:title" content="むぎチャート｜ワンピースカード相場チャート"><meta property="og:description" content="ONE PIECEカードゲームのカード・BOX相場を毎日記録"><meta property="og:image" content="https://mugi-chart.com/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://mugi-chart.com/img/og.png">
 <script>
 (function(){var ua=navigator.userAgent||"",d=document.documentElement;
@@ -1489,9 +1489,14 @@ loadDb=async function(){
   try{
     let docs=[];
     if(PAID()){
-      const {data}=await SB.auth.getSession();const tok=data.session.access_token;
-      const r=await fetch(SB_URL+"/functions/v1/premium",{headers:{Authorization:"Bearer "+tok,apikey:SB_KEY}});
-      if(!r.ok)throw new Error("premium "+r.status);
+      let tok=null;try{const {data}=await SB.auth.getSession();tok=data.session&&data.session.access_token}catch(e){}
+      let r=tok?await fetch(SB_URL+"/functions/v1/premium",{headers:{Authorization:"Bearer "+tok,apikey:SB_KEY}}).catch(()=>null):null;
+      if(r&&r.status===401){try{const {data}=await SB.auth.refreshSession();if(data&&data.session){tok=data.session.access_token;r=await fetch(SB_URL+"/functions/v1/premium",{headers:{Authorization:"Bearer "+tok,apikey:SB_KEY}}).catch(()=>null)}}catch(e){}}
+      if(!r||!r.ok){
+        // ログインの期限切れ・無効なセッション：いったんログアウト扱いにして公開データを表示する
+        if(!tok||(r&&r.status===401)){try{await SB.auth.signOut({scope:"local"})}catch(e){}USER=null;PROFILE=null}
+        PLAN=USER?"free":"guest";applyPlanUi();return loadDb();
+      }
       const j=await r.json();docs=(j.days||[]).filter(d=>d&&d.date&&(d.cm||d.mb||d.bx||d.bxf));
       FCARD=j.flea_cards||{};FCARDP=Promise.resolve(FCARD);
       SNKH=j.snk_hist||{};SNKHP=Promise.resolve(SNKH);
