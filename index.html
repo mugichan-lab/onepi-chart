@@ -1568,7 +1568,7 @@ renderPsa=function(){if(PAID())return _renderPsa();app.innerHTML=`<h1 class="pt"
 renderHome=function(){_renderHome();if(PAID())return;
   const p=app.querySelector(".hero p");if(p)p.textContent="複数のショップ・フリマの相場から中央値を出して毎日記録。高騰・下落もすぐわかります。";
   app.querySelectorAll("[data-sort]").forEach(a=>{if(/^(buy|stock)/.test(a.dataset.sort)){const s=a.closest(".block");if(s)s.remove()}});
-  const f=app.querySelector("p.foot:last-of-type");if(f&&/カードラッシュ/.test(f.textContent))f.textContent="相場はカードラッシュ・メルカード秋葉原・スニーカーダンク・Yahoo!フリマ・メルカリの価格の中央値です。ショップ別の価格は有料プランで見られます。";
+  const f=app.querySelector("p.foot:last-of-type");if(f&&/カードラッシュ/.test(f.textContent))f.remove();
   const hc=app.querySelector('.hchips a[href="#psa"]');if(hc)hc.remove();
 };
 renderCards=function(){_renderCards();if(PAID())return;const s=document.getElementById("ls");if(s)[...s.options].forEach(o=>{if(/^(buy|stock)/.test(o.value))o.remove()})};
@@ -1800,7 +1800,7 @@ function renderHome2(){
     ${top.length?`<div class="mrank">${top.map(tile).join("")}</div>`:`<div class="empty">${ok?"データが2日分以上たまると表示されます":"価格データの読み込み後に表示されます"}</div>`}</section>
   ${nb.length?`<section class="msec"><div class="msh"><h2>新しいBOXの相場</h2><a class="mmore" href="#box">BOX相場をすべて見る →</a></div><div class="bgrid mnb">${nb.map(b=>bxCard(b,free)).join("")}</div></section>`:""}
   ${packs.length?`<section class="msec"><div class="msh"><h2>弾からさがす</h2></div><div class="mpk">${packs.map(c=>`<a href="#cards" data-pk="${c.pack}"><b>${esc(c.pack.toUpperCase())}</b><span>${esc(c.set.replace(/^[A-Z]+\d*\s*/,""))}</span></a>`).join("")}</div></section>`:""}
-  <p class="foot" style="margin-top:22px">${free?"相場はカードラッシュ・メルカード秋葉原・スニーカーダンク・Yahoo!フリマ・メルカリの価格の中央値です。":"相場はカードラッシュの販売価格（状態A）です。"}</p>`;
+  ${free?"":`<p class="foot" style="margin-top:22px">相場はカードラッシュの販売価格（状態A）です。</p>`}`;
   const f=document.getElementById("mhs");f.onsubmit=e=>{e.preventDefault();LIST.q=document.getElementById("mhq").value.trim();LIST.n=60;LIST.pack=LIST.rar=LIST.par="";location.hash="cards"};
   app.querySelectorAll("[data-ht]").forEach(b=>b.onclick=()=>{HTAB.k=b.dataset.ht;LS.set("mugi-htab",HTAB);renderHome()});
   app.querySelectorAll("[data-hd]").forEach(b=>b.onclick=()=>{HTAB.d=+b.dataset.hd;LS.set("mugi-htab",HTAB);renderHome()});
