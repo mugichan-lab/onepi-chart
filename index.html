@@ -584,6 +584,81 @@ html.iosbar body{padding-bottom:100px!important}
 .stsort{width:100%}.stsort select{flex:1}
 .stviews{margin-left:auto}
 }
+/* トップページ（独自デザイン） */
+.mh{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:stretch;margin:8px 0 6px}
+.mhl0{padding:26px 26px 22px;border-radius:20px;background:linear-gradient(140deg,rgba(255,95,168,.14),rgba(123,92,255,.10) 60%,rgba(255,255,255,.02));border:1px solid var(--line)}
+.mhdog{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.mhdog img{width:54px;height:54px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.mhbub{position:relative;background:#fff;color:#2a1a3a;font-weight:700;font-size:13px;padding:8px 13px;border-radius:14px}
+.mhbub:before{content:"";position:absolute;left:-7px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:8px solid #fff;border-left:0}
+.mh h1{font-size:38px;font-weight:900;margin:4px 0 6px;letter-spacing:.01em;line-height:1.25}
+.mhsub{color:var(--sub);margin:0 0 16px;font-size:14px}
+.mhs{display:flex;gap:8px;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:14px;padding:6px}
+.mhs input{flex:1;min-width:0;background:transparent;border:0;color:var(--ink);font:inherit;font-size:15px;padding:8px 10px;outline:none}
+.mhs button{border:0;border-radius:10px;background:linear-gradient(135deg,#ff5fa8,#7b5cff);color:#fff;font:inherit;font-weight:800;padding:0 18px;cursor:pointer}
+.mhq{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.mhq a{font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.mhq a:hover{background:rgba(255,255,255,.13)}
+.mhix{display:flex;flex-direction:column;padding:20px 22px 16px;border-radius:20px;background:#12142a;border:1px solid var(--line);text-decoration:none;color:var(--ink);position:relative;overflow:hidden}
+.mhixh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:14px}
+.mhixv{font-size:36px;font-weight:900;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.mhixc{display:flex;gap:14px;font-size:12px;color:var(--sub)}
+.mhv{font-weight:800;margin-left:3px;font-size:13px}.mhv.up{color:#3ddc97}.mhv.down{color:#ff6b6b}.mhv.flat{color:var(--sub)}
+.mhixs{flex:1;min-height:80px;margin:10px -22px 0}
+.mhixs svg{width:100%;height:100%;display:block;min-height:80px}
+.mhixm{font-size:12px;color:#ff8fc0;font-weight:700;margin-top:6px}
+.msec{margin-top:28px}
+.msh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
+.msh h2{font-size:20px;font-weight:900;margin:0;padding-left:12px;border-left:4px solid #ff6b9a;line-height:1.2}
+.mmore{margin-left:auto;font-size:13px;font-weight:700;color:#ff8fc0;text-decoration:none}
+.mtabs{display:flex;gap:4px;background:rgba(255,255,255,.05);border-radius:999px;padding:4px}
+.mtabs button,.mper button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:700;padding:6px 14px;border-radius:999px;cursor:pointer}
+.mtabs button.on{background:#fff;color:#1b1430}
+.mper{display:flex;gap:2px;border:1px solid var(--line);border-radius:999px;padding:2px}
+.mper button{padding:4px 11px;font-size:12px}.mper button.on{background:rgba(255,255,255,.14);color:var(--ink)}
+.mhls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.mhl{display:grid;grid-template-columns:92px minmax(0,1fr);grid-template-rows:auto 1fr;gap:6px 14px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.mhl:hover{background:rgba(255,255,255,.08)}
+.mhlk{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.02em}
+.mhl.up .mhlk{color:#3ddc97}.mhl.down .mhlk{color:#ff6b6b}.mhl.gold .mhlk{color:#ffd27a}
+.mhli .th.md{width:92px}
+.mhlb{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mhlb .nm{font-weight:800;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mhlb .sub{font-size:11px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mhlp{margin-top:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mhlp b{font-size:20px}
+.mrank{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mrt{position:relative;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);text-decoration:none;color:var(--ink);min-width:0}
+.mrt:hover{background:rgba(255,255,255,.08);transform:translateY(-2px)}
+.mrt{transition:transform .15s,background .15s}
+.mrn{position:absolute;z-index:2;left:6px;top:6px;min-width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:rgba(10,10,24,.82);font-weight:900;font-size:14px;border:1px solid rgba(255,255,255,.18)}
+.mrn.m1{background:linear-gradient(135deg,#ffe08a,#e0a43a);color:#2a1a00}.mrn.m2{background:linear-gradient(135deg,#eef1f6,#a8b0bf);color:#1b1f2a}.mrn.m3{background:linear-gradient(135deg,#f2b48a,#b8703f);color:#2a1300}
+.mrti{display:flex;justify-content:center}.mrti .th.md{width:100%;max-width:150px}
+.mrt .nm{font-size:12px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.mrtp{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:auto}.mrtp b{font-size:15px}
+.mnb{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mpk{display:flex;flex-wrap:wrap;gap:8px}
+.mpk a{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-decoration:none;color:var(--ink);min-width:0;max-width:220px}
+.mpk a:hover{border-color:#ff6b9a}
+.mpk b{font-size:12px;color:#ff8fc0}.mpk span{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1000px){.mrank{grid-template-columns:repeat(4,minmax(0,1fr))}.mnb{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+.mh{grid-template-columns:1fr;gap:12px}
+.mhl0{padding:18px 16px}
+.mh h1{font-size:28px}
+.mhdog img{width:44px;height:44px}
+.mhix{padding:16px 16px 12px}.mhixs{margin:8px -16px 0}.mhixv{font-size:30px}
+.mhls{grid-template-columns:1fr;gap:8px}
+.mhl{grid-template-columns:70px minmax(0,1fr)}.mhli .th.md{width:70px}
+.mrank{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+.mrank::-webkit-scrollbar{display:none}
+.mrt{flex:0 0 42%;scroll-snap-align:start}
+.mnb{grid-template-columns:repeat(2,minmax(0,1fr))}
+.msh h2{font-size:18px}
+.mtabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none}.mtabs button{flex:0 0 auto}
+.mper{order:4}
+.mmore{order:2}
+.mpk a{max-width:calc(50% - 4px);flex:1 1 calc(50% - 4px)}
+}
 </style>
 </head>
 <body>
@@ -1669,6 +1744,69 @@ function bxCardsHtml(key,free){
   const h=bxCardsHtml(key,true);if(!h)return;const up=app.querySelector(".upsell");const w=document.createElement("div");w.innerHTML=h;
   const frag=document.createDocumentFragment();[...w.childNodes].forEach(n=>frag.appendChild(n));
   if(up)up.before(frag);else app.appendChild(frag);bindCards(app)}}
+
+// ================= トップページ（むぎチャート独自デザイン） =================
+let HTAB=LS.get("mugi-htab",{k:"rise",d:7});
+function renderHome2(){
+  const free=!PAID(),ok=loadState==="ok";
+  if(!IXH)loadIxHist().then(()=>{if(location.hash===""||location.hash==="#home")renderHome()});
+  const last=DATES[DATES.length-1];const wd="日月火水木金土";
+  const dtxt=last?(()=>{const t=new Date(last+"T00:00:00+09:00");return `${t.getMonth()+1}月${t.getDate()}日（${wd[t.getDay()]}）`})():"";
+  const nCards=new Set(DATA.filter(c=>c.ki>=0).map(c=>c.ki)).size;
+  // 指数ウィジェット
+  const S=ixSeries(),iv=S.v,idd=S.d,n=iv.length,il=n?iv[n-1]:null;
+  const ago=d=>{if(!n)return null;const t=new Date(idd[n-1]);t.setDate(t.getDate()-d);const ts=t.toISOString().slice(0,10);let r=null;for(let i=0;i<n;i++){if(idd[i]<=ts)r=iv[i];else break}return r};
+  const ich=d=>{const o=ago(d);if(il==null||o==null||n<2)return `<span class="mhv flat">—</span>`;const p=(il-o)/o*100;return `<span class="mhv ${p>=0?"up":"down"}">${p>=0?"+":""}${p.toFixed(1)}%</span>`};
+  const sp=(()=>{const a=iv.slice(-180).filter(x=>x!=null);if(a.length<2)return "";const mn=Math.min(...a),mx=Math.max(...a),r=mx-mn||1,W=300,H=90;
+    const pts=a.map((v,i)=>[(i/(a.length-1))*W,H-6-((v-mn)/r)*(H-12)]);const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join("");
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="mhg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5fa8" stop-opacity=".35"/><stop offset="1" stop-color="#7b5cff" stop-opacity="0"/></linearGradient></defs><path d="${d}L${W} ${H}L0 ${H}Z" fill="url(#mhg)"/><path d="${d}" fill="none" stroke="#ff7ab6" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`})();
+  // ハイライト
+  const uniq=a=>a.filter((c,i,x)=>x.findIndex(y=>y.ki===c.ki)===i);
+  const r7=uniq(sorted(DATA,"rise7")),f7=uniq(sorted(DATA,"fall7")),hi=uniq(sorted(DATA,"priceHigh"));
+  const hl=(c,lab,cls,badge)=>c?`<a class="mhl ${cls}" href="#card-${c.uid}"><div class="mhlk">${lab}</div><div class="mhli">${thumb(c,"md")}</div><div class="mhlb"><div class="nm">${esc(c.name)}</div><div class="sub">${esc(c.id)} ・ ${esc(c.set||"")}</div><div class="mhlp"><b>${yen(price(c))}</b>${badge}</div></div></a>`:"";
+  // ランキング（タブ）
+  const TABS=[["rise","値上がり"],["fall","値下がり"],["high","高額"]].concat(free?[]:[["buy","買取高騰"],["stock","在庫減少"]]);
+  if(!TABS.some(t=>t[0]===HTAB.k))HTAB.k="rise";
+  const key={rise:HTAB.d===30?"rise30":"rise7",fall:HTAB.d===30?"fall30":"fall7",high:"priceHigh",buy:"buyRise7",stock:"stockFall"}[HTAB.k];
+  const top=uniq(sorted(DATA,key)).slice(0,10),SS=SORTS[key];
+  const tile=(c,i)=>`<a class="mrt" href="#card-${c.uid}"><span class="mrn ${i<3?"m"+(i+1):""}">${i+1}</span><div class="mrti">${thumb(c,"md")}</div><div class="nm">${esc(c.name)}</div><div class="mrtp"><b>${yen(price(c))}</b>${SS.show?SS.show(c):""}</div></a>`;
+  // 新しいBOX
+  const nb=BOXES.filter(b=>BOXDATE[b.key]&&bxPrice(b)!=null).sort((a,b)=>BOXDATE[b.key].localeCompare(BOXDATE[a.key])).slice(0,6);
+  // 弾から探す
+  const packs=[];const seen=new Set();DATA.slice().sort((a,b)=>a.porder-b.porder).forEach(c=>{if(!c.set||seen.has(c.pack)||c.pack.startsWith("promo"))return;seen.add(c.pack);packs.push(c)});
+  app.innerHTML=`${statusNote()}
+  <section class="mh">
+    <div class="mhl0">
+      <div class="mhdog"><img src="img/mugi.svg" alt=""><span class="mhbub">${dtxt?`${dtxt}の相場、更新したワン！`:"相場を読み込み中だワン"}</span></div>
+      <h1>今日の<span class="grad">ワンピカ相場</span></h1>
+      <p class="mhsub">${nCards}枚のカードと${BOXES.length}種類の未開封BOXを、毎日記録しています。</p>
+      <form class="mhs" id="mhs"><input id="mhq" type="search" placeholder="カード名・型番で相場を検索" enterkeyhint="search"><button>検索</button></form>
+      <div class="mhq"><a href="#cards">カード一覧</a><a href="#box">BOX相場</a><a href="#index">相場指数</a><a href="#compare">比較</a>${free?"":`<a href="#psa">PSA10</a>`}</div>
+    </div>
+    <a class="mhix" href="#index"><div class="mhixh"><span>ワンピカ指数</span><span class="foot">高額カード上位100枚の平均</span></div>
+      <div class="mhixv">${il!=null?yen(Math.round(il)):"—"}</div>
+      <div class="mhixc"><span>7日 ${ich(7)}</span><span>30日 ${ich(30)}</span><span>1年 ${ich(365)}</span></div>
+      <div class="mhixs">${sp}</div><div class="mhixm">指数のくわしい推移を見る →</div></a>
+  </section>
+  ${ok&&(r7[0]||hi[0])?`<section class="msec"><div class="msh"><h2>今日のハイライト</h2></div><div class="mhls">
+    ${hl(r7[0],"7日間でいちばん値上がり","up",pctBadge(chg(r7[0]||{},"cm",7)))}
+    ${hl(f7[0],"7日間でいちばん値下がり","down",pctBadge(chg(f7[0]||{},"cm",7)))}
+    ${hl(hi[0],"いちばん高いカード","gold",`<span class="badge flat">${esc(hi[0]?.rar||"")}</span>`)}</div></section>`:""}
+  <section class="msec"><div class="msh"><h2>ランキング</h2>
+    <div class="mtabs">${TABS.map(([k,l])=>`<button class="${HTAB.k===k?"on":""}" data-ht="${k}">${l}</button>`).join("")}</div>
+    ${HTAB.k==="rise"||HTAB.k==="fall"?`<div class="mper">${[7,30].map(d=>`<button class="${HTAB.d===d?"on":""}" data-hd="${d}">${d}日</button>`).join("")}</div>`:""}
+    <a class="mmore" href="#cards" data-sort="${key}">すべて見る →</a></div>
+    ${top.length?`<div class="mrank">${top.map(tile).join("")}</div>`:`<div class="empty">${ok?"データが2日分以上たまると表示されます":"価格データの読み込み後に表示されます"}</div>`}</section>
+  ${nb.length?`<section class="msec"><div class="msh"><h2>新しいBOXの相場</h2><a class="mmore" href="#box">BOX相場をすべて見る →</a></div><div class="bgrid mnb">${nb.map(b=>bxCard(b,free)).join("")}</div></section>`:""}
+  ${packs.length?`<section class="msec"><div class="msh"><h2>弾からさがす</h2></div><div class="mpk">${packs.map(c=>`<a href="#cards" data-pk="${c.pack}"><b>${esc(c.pack.toUpperCase())}</b><span>${esc(c.set.replace(/^[A-Z]+\d*\s*/,""))}</span></a>`).join("")}</div></section>`:""}
+  <p class="foot" style="margin-top:22px">${free?"相場はカードラッシュ・メルカード秋葉原・スニーカーダンク・Yahoo!フリマ・メルカリの価格の中央値です。":"相場はカードラッシュの販売価格（状態A）です。"}</p>`;
+  const f=document.getElementById("mhs");f.onsubmit=e=>{e.preventDefault();LIST.q=document.getElementById("mhq").value.trim();LIST.n=60;LIST.pack=LIST.rar=LIST.par="";location.hash="cards"};
+  app.querySelectorAll("[data-ht]").forEach(b=>b.onclick=()=>{HTAB.k=b.dataset.ht;LS.set("mugi-htab",HTAB);renderHome()});
+  app.querySelectorAll("[data-hd]").forEach(b=>b.onclick=()=>{HTAB.d=+b.dataset.hd;LS.set("mugi-htab",HTAB);renderHome()});
+  app.querySelectorAll("[data-sort]").forEach(a=>a.onclick=()=>{LIST.sort=a.dataset.sort;LIST.n=60;saveList();});
+  app.querySelectorAll("[data-pk]").forEach(a=>a.onclick=()=>{LIST.pack=a.dataset.pk;LIST.q="";LIST.n=60});
+}
+renderHome=renderHome2;
 
 render();initAuth().then(loadDb);
 
