@@ -248,8 +248,10 @@ def make_rank_image(last, rank, price):
         g.text((X + cw // 2, top + 434), c["id"], font=F(fr, 16), fill="#a9a3c9", anchor="ma")
     g.text((W // 2, H - 30), "mugi-chart.com", font=F(fr, 22), fill="#ff9ccb", anchor="mm")
     os.makedirs(P("img", "daily"), exist_ok=True)
-    im.save(P("img", "daily", last + ".png"), optimize=True)
-    return SITE + "/img/daily/%s.png" % last
+    fp = P("img", "daily", last + ".png")
+    im.save(fp, optimize=True)
+    import hashlib
+    return SITE + "/img/daily/%s.png?v=%s" % (last, hashlib.md5(open(fp, "rb").read()).hexdigest()[:8])
 
 
 if __name__ == "__main__":
