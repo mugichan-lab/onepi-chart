@@ -42,6 +42,12 @@ def load():
     latest = json.load(open(P("data", "pub", "latest.json"))) if os.path.exists(P("data", "pub", "latest.json")) else {}
     fc = json.load(open(P("data", "pub", "flea_cards.json"))) if os.path.exists(P("data", "pub", "flea_cards.json")) else {}
     keys = json.load(open(P("tools", "masterkeys.json")))
+    global CHG
+    try:
+        cg = json.load(open(P("data", "pub", "chg.json")))
+        CHG = {"date": cg["date"], 7: csv(cg.get("c7")), 30: csv(cg.get("c30"))}
+    except Exception:
+        CHG = None
     return cards, days, latest, fc, keys
 
 
@@ -49,7 +55,14 @@ def series(days, ki):
     return [(d, (v[ki] if ki < len(v) else None)) for d, v in days]
 
 
-def change(ser, n):
+CHG = None
+
+
+def change(ser, n, ki=None):
+    """出どころ別の変化率の中央値（chg.json）があればそれを使う"""
+    if CHG and ki is not None and n in CHG and ser and CHG["date"] == ser[-1][0]:
+        a = CHG[n]
+        return a[ki] if ki < len(a) else None
     pts = [(d, v) for d, v in ser if v is not None]
     if len(pts) < 2:
         return None
@@ -120,7 +133,7 @@ def main():
     for c in cards:
         ki = c["ki"]; uid = c["uid"]; pr = price.get(uid)
         ser = series(days, ki) if ki >= 0 else []
-        c7 = change(ser, 7) if ser else None; c30 = change(ser, 30) if ser else None
+        c7 = change(ser, 7, ki) if ser else None; c30 = change(ser, 30, ki) if ser else None
         ch = lambda x: '<span class="%s">%+.1f%%</span>' % ("up" if x >= 0 else "down", x) if x is not None else "—"
         img = (SITE + "/" + c["img"].replace("img/", "img/lg/", 1)) if c.get("img") else None
         rows = []
@@ -168,9 +181,9 @@ def main():
     # 今日の値上がりランキング（Xの投稿用）
     if days and len(days) >= 2:
         seen = set(); rank = []
-        for c in sorted([c for c in cards if c["ki"] >= 0 and (price.get(c["uid"]) or 0) >= 1000], key=lambda c: -(change(series(days, c["ki"]), 7) or -999)):
+        for c in sorted([c for c in cards if c["ki"] >= 0 and (price.get(c["uid"]) or 0) >= 1000], key=lambda c: -(change(series(days, c["ki"]), 7, c["ki"]) or -999)):
             if c["ki"] in seen: continue
-            x = change(series(days, c["ki"]), 7)
+            x = change(series(days, c["ki"]), 7, c["ki"])
             if x is None or x <= 0: break
             seen.add(c["ki"]); rank.append((c, x))
             if len(rank) >= 5: break

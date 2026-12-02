@@ -1508,6 +1508,8 @@ loadDb=async function(){
       docs=pub.map(d=>({date:d.date,cm:d.md,bx:JSON.stringify(Object.fromEntries(Object.entries(d.bmd||{}).map(([k,v])=>[k,[v]])))}));
       // 最新日のショップ別価格（相場の数字は中央値のまま、ほかの項目を足す）
       const lt=await fetch("data/pub/latest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+      const cg=await fetch("data/pub/chg.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+      window.CHG=cg?{date:cg.date,c7:(cg.c7||"").split(",").map(x=>x===""?null:+x),c30:(cg.c30||"").split(",").map(x=>x===""?null:+x),b7:cg.b7||{},b30:cg.b30||{}}:null;
       try{window.LBX=lt&&lt.bx?JSON.parse(lt.bx):{};window.LBXF=lt&&lt.bxf?JSON.parse(lt.bxf):{};window.LBXD=lt&&lt.date}catch(e){window.LBX={};window.LBXF={}}
       if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}}
       FCARD=null;FCARDP=null;SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
@@ -1827,6 +1829,14 @@ function renderHome2(){
 }
 renderHome=renderHome2;
 
+
+// 無料プランの変化率：出どころ（ショップ・フリマ）ごとの変化率の中央値（data/pub/chg.json）。
+// 中央値の材料が増えた・減っただけで跳ねる見かけの値動きを除くため。
+{const _chg=chg,_bxChg=bxChg;
+  chg=function(c,f,d){const C=window.CHG;if(PAID()||f!=="cm"||!C||C.date!==DATES[DATES.length-1]||(d!==7&&d!==30)||c.ki<0)return _chg(c,f,d);
+    const pct=(d===7?C.c7:C.c30)[c.ki];const n=lastVal(series(c,f));if(pct==null||n==null)return null;const o=n/(1+pct/100);return {now:n,old:o,diff:n-o,pct}};
+  bxChg=function(b,i,d){const C=window.CHG;if(PAID()||i!==0||!C||C.date!==DATES[DATES.length-1]||(d!==7&&d!==30))return _bxChg(b,i,d);
+    const pct=(d===7?C.b7:C.b30)[b.key];const n=bxCur(b,0);if(pct==null||n==null)return null;const o=n/(1+pct/100);return {now:n,old:o,diff:n-o,pct}};}
 render();initAuth().then(loadDb);
 // ===== アクセス計測（Supabase page_views。個人を特定する情報は保存しない） =====
 (function(){
