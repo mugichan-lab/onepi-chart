@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /secure/
+Disallow: /tools/
+Sitemap: https://mugi-chart.com/sitemap.xml
