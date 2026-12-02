@@ -78,9 +78,10 @@ def pack():
     # 無料プラン向け：最新日のショップ別価格と、フリマの売り切れ履歴はそのまま公開する
     if done:
         open(os.path.join(PUB, "latest.json"), "wb").write(open(os.path.join(DATA, done[-1] + ".json"), "rb").read())
-    fc = os.path.join(DATA, "flea_cards.json")
-    if os.path.exists(fc):
-        open(os.path.join(PUB, "flea_cards.json"), "wb").write(open(fc, "rb").read())
+    for f in ("flea_cards.json", "flea_items.json"):
+        fc = os.path.join(DATA, f)
+        if os.path.exists(fc):
+            open(os.path.join(PUB, f), "wb").write(open(fc, "rb").read())
     json.dump(done, open(os.path.join(SEC, "index.json"), "w"))
     json.dump(done, open(os.path.join(PUB, "index.json"), "w"))
     print("packed", len(done), "days +", [f for f in EXTRA if os.path.exists(os.path.join(DATA, f))])
