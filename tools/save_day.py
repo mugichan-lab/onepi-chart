@@ -10,7 +10,7 @@
 import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FIELDS = "cm,cs,ci,ua,ka,ia,ub,kb,ib,uc,kc,ic,cp,kp,ip,cu,mb,sa,sn,sp,si,fc".split(",")
+FIELDS = "cm,cs,ci,ua,ka,ia,ub,kb,ib,uc,kc,ic,cp,kp,ip,cu,mb,sa,sn,sp,si,fc,fn".split(",")
 
 
 def load(path):
@@ -115,23 +115,35 @@ def main():
                     items[site][k] = v[4]
         ip_ = os.path.join(ROOT, "data", "flea_items.json")
         json.dump(items, open(ip_, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
-    if fcard:
-        # 高額カードのフリマ相場：その日の合算中央値をCSV(fc)に、詳細は data/flea_cards.json に上書き保存
-        n = len(json.load(open(os.path.join(ROOT, "tools", "masterkeys.json"))))
+    if fcard or os.path.exists(os.path.join(ROOT, "data", "flea_cards.json")):
+        # カードの売り切れ価格（Yahoo!フリマ・メルカリ・ヤフオク落札）。各カード3日に1回取得するので、
+        # 直近7日以内の記録を毎日の相場に使う。詳細は data/flea_cards.json（カードごとに最新の取得結果）。
+        import datetime, statistics
         KL = json.load(open(os.path.join(ROOT, "tools", "masterkeys.json")))
-        pos = {k: i for i, k in enumerate(KL)}
+        n = len(KL); pos = {k: i for i, k in enumerate(KL)}
         fp = os.path.join(ROOT, "data", "flea_cards.json")
         store = json.load(open(fp)) if os.path.exists(fp) else {}
-        fc = [""] * n
-        for k in set(list(fcard.get("y", {})) + list(fcard.get("m", {}))):
-            y = fcard.get("y", {}).get(k) or [None, 0, []]
-            m = fcard.get("m", {}).get(k) or [None, 0, []]
-            store[k] = {"d": day.get("date"), "y": y, "m": m}
-            tot = (y[1] or 0) + (m[1] or 0)
-            if tot and k in pos:
-                v = ((y[0] or 0) * (y[1] or 0) + (m[0] or 0) * (m[1] or 0)) / tot
-                fc[pos[k]] = str(int(round(v)))
-        day["fc"] = ",".join(fc)
+        for k in set(k for s in fcard.values() for k in s):
+            ent = {"d": day.get("date")}
+            for site in ("y", "m", "a"):
+                v = fcard.get(site, {}).get(k)
+                if v is None and k in store and site in store[k]:
+                    v = store[k][site]  # その日取れなかったサイトは前回分を残す
+                ent[site] = v or [None, 0, []]
+            # Yahoo!フリマの検索結果にはヤフオクの出品も混ざるので、同じIDはヤフオク側だけに残す
+            aid = set(x[0] for x in ent["a"][2])
+            if aid:
+                yi = [x for x in ent["y"][2] if x[0] not in aid]
+                ent["y"] = [int(round(statistics.median([x[1] for x in yi]))) if yi else None, len(yi), yi]
+            store[k] = ent
+        lim = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=7)).isoformat()
+        fc = [""] * n; fn = [""] * n
+        for k, ent in store.items():
+            if k not in pos or (ent.get("d") or "") < lim: continue
+            ps = [x[1] for site in ("y", "m", "a") for x in ((ent.get(site) or [None, 0, []])[2] or []) if x[1]]
+            if ps:
+                fc[pos[k]] = str(int(round(statistics.median(ps)))); fn[pos[k]] = str(len(ps))
+        day["fc"] = ",".join(fc); day["fn"] = ",".join(fn)
         json.dump(store, open(fp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if snk is not None:
         if snk.get("state") == "done" and snk.get("date") == day.get("date"):

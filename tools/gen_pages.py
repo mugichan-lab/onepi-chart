@@ -26,6 +26,35 @@ def csv(s):
     return out
 
 
+try:
+    AFF = json.load(open(os.path.join(ROOT, "tools", "aff.json")))
+except Exception:
+    AFF = {}
+
+
+def aff(url):
+    """tools/aff.json に登録したアフィリエイトを付ける（index.html の AFF と同じ形式）"""
+    from urllib.parse import quote, urlparse, urlencode, parse_qsl, urlunparse
+    h = urlparse(url).hostname or ""
+    if h.endswith("mercari.com") and AFF.get("mercari"):
+        u = urlparse(url); q = dict(parse_qsl(u.query)); q[AFF["mercari"]["param"]] = AFF["mercari"]["id"]
+        return urlunparse(u._replace(query=urlencode(q)))
+    if re.search(r"(auctions|paypayfleamarket)\.yahoo\.co\.jp$", h) and AFF.get("yahoo"):
+        return "https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=%s&pid=%s&vc_url=%s" % (AFF["yahoo"]["sid"], AFF["yahoo"]["pid"], quote(url, safe=""))
+    if "cardrush" in h and AFF.get("cardrush"):
+        return AFF["cardrush"] + quote(url, safe="")
+    if h.endswith("snkrdunk.com") and AFF.get("snkrdunk"):
+        return AFF["snkrdunk"] + quote(url, safe="")
+    return url
+
+
+def item_url(site, i):
+    i = str(i or "")
+    if site == "y": return aff("https://paypayfleamarket.yahoo.co.jp/item/" + i)
+    if site == "a": return aff("https://page.auctions.yahoo.co.jp/jp/auction/" + i)
+    return aff("https://jp.mercari.com/" + i)
+
+
 def yen(v):
     return "—" if v is None else "¥{:,}".format(int(round(v)))
 
@@ -40,7 +69,12 @@ def load():
             j = json.load(open(p))
             days.append((d, csv(j.get("md"))))
     latest = json.load(open(P("data", "pub", "latest.json"))) if os.path.exists(P("data", "pub", "latest.json")) else {}
-    fc = json.load(open(P("data", "pub", "flea_cards.json"))) if os.path.exists(P("data", "pub", "flea_cards.json")) else {}
+    fc = {}
+    if os.path.exists(P("data", "flea_cards.json")):  # 毎日のタスクでは復号済みの全件がある
+        fc = json.load(open(P("data", "flea_cards.json")))
+    elif os.path.isdir(P("data", "pub", "flea")):
+        for f in os.listdir(P("data", "pub", "flea")):
+            fc.update(json.load(open(P("data", "pub", "flea", f))))
     keys = json.load(open(P("tools", "masterkeys.json")))
     global CHG
     try:
@@ -140,16 +174,16 @@ def main():
         if ki >= 0:
             for f, lab in [("cm", "カードラッシュ 販売（状態A）"), ("ua", "カードラッシュ 販売（状態A-）"), ("ub", "カードラッシュ 販売（状態B）"),
                            ("cp", "カードラッシュ 販売（PSA10）"), ("mb", "メルカード秋葉原 買取"), ("sa", "スニーカーダンク 取引相場（状態A）"),
-                           ("sp", "スニーカーダンク 取引相場（PSA10）"), ("fc", "フリマ 売り切れの中央値")]:
+                           ("sp", "スニーカーダンク 取引相場（PSA10）"), ("fc", "フリマ・ヤフオク 売り切れの中央値")]:
                 v = lv(f, ki)
                 if v is not None:
                     rows.append("<tr><td>%s</td><td class=r>%s</td></tr>" % (lab, yen(v)))
         sold = []
         if ki >= 0 and ki < len(keys):
             e = fc.get(keys[ki]) or {}
-            for s, nm in (("y", "Yahoo!フリマ"), ("m", "メルカリ")):
-                for it in ((e.get(s) or [None, None, []])[2] or [])[:5]:
-                    sold.append((it[3] if len(it) > 3 else "", nm, it[1], it[2] if len(it) > 2 else ""))
+            for s, nm in (("y", "Yahoo!フリマ"), ("m", "メルカリ"), ("a", "ヤフオク（落札）")):
+                for it in ((e.get(s) or [None, None, []])[2] or []):
+                    sold.append((it[3] if len(it) > 3 else "", nm, it[1], it[2] if len(it) > 2 else "", item_url(s, it[0])))
         sold.sort(key=lambda x: x[0] or "", reverse=True)
         rel = sorted([x for x in bypack.get(c["pack"], []) if x["uid"] != uid and price.get(x["uid"])], key=lambda x: -(price.get(x["uid"]) or 0))[:8]
         setn = c["set"] or "プロモ"
@@ -163,7 +197,7 @@ def main():
 <a class="cta" href="/#card-{E(uid)}">チャートで詳しく見る</a></div></section>
 {('<h2>相場の推移</h2>' + spark(ser)) if ser else ''}
 {('<h2>ショップ別の価格（%s）</h2><table>%s</table>' % (last.replace('-', '/'), ''.join(rows))) if rows else ''}
-{('<h2>フリマの売り切れ</h2><table>%s</table>' % ''.join('<tr><td>%s %s<br><small style="color:#a9a3c9">%s</small></td><td class=r>%s</td></tr>' % (E(d), E(nm), E(t[:60]), yen(p)) for d, nm, p, t in sold[:8])) if sold else ''}
+{('<h2>売れた出品（フリマ・ヤフオク）</h2><table>%s</table>' % ''.join('<tr><td><a href="%s" target="_blank" rel="noopener nofollow sponsored">%s</a><br><small style="color:#a9a3c9">%s %s</small></td><td class=r>%s</td></tr>' % (E(u), E(t[:60] or nm), E(d), E(nm), yen(p)) for d, nm, p, t, u in sold)) if sold else ''}
 {('<h2>%sの人気カード</h2><div class="rel">%s</div>' % (E(setn), ''.join('<a href="/card/%s/">%s<span>%s<b>%s</b></span></a>' % (E(x['uid']), ('<img src="/%s" alt="" loading="lazy">' % E(x['img'])) if x.get('img') else '', E(x['name']), yen(price.get(x['uid']))) for x in rel))) if rel else ''}"""
         d = P("card", uid); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w").write(page(title, desc, "/card/%s/" % uid, body, img))

@@ -804,8 +804,11 @@ const DATA = RAW.map(([pack,id,rar,name0,ysell,ybuy])=>{
 });
 const BYUID={}; DATA.forEach(c=>BYUID[c.uid]=c);
 
-const FIELDS=["cm","cs","ci","ua","ka","ia","ub","kb","ib","uc","kc","ic","cp","kp","ip","cu","mb","sa","sn","sp","si","fc"];
-let FCARD=null,FCARDP=null;const loadFleaCards=()=>FCARDP||(FCARDP=fetch("data/pub/flea_cards.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>FCARD=j));
+const FIELDS=["cm","cs","ci","ua","ka","ia","ub","kb","ib","uc","kc","ic","cp","kp","ip","cu","mb","sa","sn","sp","si","fc","fn","cr"];
+let FCARD=null,FCARDP=null;const FSH={};
+// 売り切れ履歴は型番の頭ごとのファイル（data/pub/flea/OP18.json など）。開いたカードの分だけ読む
+const loadFleaCards=c=>{const sk=c&&c.id?String(c.id).split("-")[0].toUpperCase():null;if(!sk)return Promise.resolve(FCARD||{});
+  if(!FSH[sk])FSH[sk]=fetch("data/pub/flea/"+sk+".json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{FCARD=Object.assign(FCARD||{},j);return FCARD});return FSH[sk]};
 let SNKH=null,SNKHP=null;const loadSnkHist=()=>SNKHP||(SNKHP=fetch("data/snk_hist.json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>SNKH=j));
 let DATES=[], SER={}, BXS=[], BXF=[], loadState="loading"; FIELDS.forEach(f=>SER[f]=[]);
 const parseCsv=s=>(s||"").split(",").map(v=>v===""?null:+v);
@@ -1073,7 +1076,7 @@ function renderDetail(uid){
   document.getElementById("dc").onclick=()=>{let s=LS.get("opc-cmp",[]);if(!s.includes(uid)){s=[...s,uid].slice(-3);LS.set("opc-cmp",s)}location.hash="compare"};
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{DET.f=b.dataset.f;renderDetail(uid)});
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;renderDetail(uid)});
-  if(c.ki>=0&&!FCARD)loadFleaCards().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
+  if(c.ki>=0&&!FSH[String(c.id).split("-")[0].toUpperCase()])loadFleaCards(c).then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
   if(c.ki>=0&&DET.f==="sa"&&!SNKH){loadSnkHist().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});}
   // スニダン(状態A)は過去の取引相場（日次）とこのサイトの記録をつなげて表示
   let snkSer=null;
@@ -1292,7 +1295,22 @@ function renderBox(){
 }
 let BXD={f:0,range:9999};
 let FLEAI=null,FLEAIP=null;const loadFleaItems=()=>FLEAIP||(FLEAIP=fetch("data/pub/flea_items.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>FLEAI=j));
-const fleaItemUrl=(site,id)=>site==="y"?"https://paypayfleamarket.yahoo.co.jp/item/"+id:"https://jp.mercari.com/"+id;
+// アフィリエイト：登録後に各サービスの設定を入れると、外部の販売・出品ページへのリンクに自動で付く
+const AFF={
+  mercari:null,   // 例: {param:"afid", id:"XXXX"}（メルカリアンバサダー）
+  yahoo:null,     // 例: {sid:"XXXX", pid:"XXXX"}（バリューコマース：ヤフオク・Yahoo!フリマ）
+  cardrush:null,  // 例: 提携先の計測URLの前半（URLをエンコードして末尾に付ける形式）
+  snkrdunk:null
+};
+function aff(url){try{if(!url)return url;const u=new URL(url),h=u.hostname;
+  if(/mercari\.com$/.test(h)&&AFF.mercari){u.searchParams.set(AFF.mercari.param,AFF.mercari.id);return u.toString()}
+  if(/(auctions|paypayfleamarket)\.yahoo\.co\.jp$/.test(h)&&AFF.yahoo)return "https://ck.jp.ap.valuecommerce.com/servlet/referral?sid="+AFF.yahoo.sid+"&pid="+AFF.yahoo.pid+"&vc_url="+encodeURIComponent(url);
+  if(/cardrush/.test(h)&&AFF.cardrush)return AFF.cardrush+encodeURIComponent(url);
+  if(/snkrdunk\.com$/.test(h)&&AFF.snkrdunk)return AFF.snkrdunk+encodeURIComponent(url);
+  }catch(e){}return url}
+const fleaItemUrl=(site,id)=>aff(site==="y"?"https://paypayfleamarket.yahoo.co.jp/item/"+id:site==="a"?"https://page.auctions.yahoo.co.jp/jp/auction/"+id:"https://jp.mercari.com/"+id);
+// 外部リンクはクリック時にもアフィリエイトを付ける（どのページのリンクにも効く）
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a||a.dataset.aff)return;const n=aff(a.href);if(n!==a.href){a.href=n;a.dataset.aff=1}},true);
 function renderBoxDetail(key){
   const b=BYBOX[key];if(!b){location.hash="box";return}
   const p=bxPrice(b),c7=bxChg(b,0,7),c30=bxChg(b,0,30),m=bxCur(b,6),nd=DATES.length;
@@ -1498,7 +1516,7 @@ loadDb=async function(){
         PLAN=USER?"free":"guest";applyPlanUi();return loadDb();
       }
       const j=await r.json();docs=(j.days||[]).filter(d=>d&&d.date&&(d.cm||d.mb||d.bx||d.bxf));
-      FCARD=j.flea_cards||{};FCARDP=Promise.resolve(FCARD);
+      FCARD=null;FCARDP=null;
       SNKH=j.snk_hist||{};SNKHP=Promise.resolve(SNKH);
       FLEAI=j.flea_items||{};FLEAIP=Promise.resolve(FLEAI);
     }else{
@@ -1511,7 +1529,7 @@ loadDb=async function(){
       const cg=await fetch("data/pub/chg.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
       window.CHG=cg?{date:cg.date,c7:(cg.c7||"").split(",").map(x=>x===""?null:+x),c30:(cg.c30||"").split(",").map(x=>x===""?null:+x),b7:cg.b7||{},b30:cg.b30||{}}:null;
       try{window.LBX=lt&&lt.bx?JSON.parse(lt.bx):{};window.LBXF=lt&&lt.bxf?JSON.parse(lt.bxf):{};window.LBXD=lt&&lt.date}catch(e){window.LBX={};window.LBXF={}}
-      if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}}
+      if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}if(lt.cm)L.cr=lt.cm;}
       FCARD=null;FCARDP=null;SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
     }
     DATES=docs.map(d=>d.date);
@@ -1643,21 +1661,21 @@ const varLabel=(x,c)=>{let s=x.name.slice(x.base.length).replace(/^[\s　]+/,"")
 function stListings(c){
   const L=[];const add=o=>{if(o.price!=null)L.push(o)};
   [["cm","cs","ci","状態A（美品）"],["ua","ka","ia","状態A-"],["ub","kb","ib","状態B"],["uc","kc","ic","状態C"],["cp","kp","ip","PSA10"]].forEach(([pf,kf,idf,lab])=>{
-    const pv=cur(c,pf);if(pv==null)return;const kv=cur(c,kf);
+    const pv=cur(c,pf==="cm"&&!PAID()?"cr":pf);if(pv==null)return;const kv=cur(c,kf);
     add({t:"sell",tl:"販売",shop:"カードラッシュ",lab,price:pv,sub:kv>0?`在庫 ${kv}枚`:"在庫なし",soldout:!(kv>0),url:crLink(c,idf),btn:"購入"})});
   add({t:"buy",tl:"買取",shop:"メルカード秋葉原",lab:"買取",price:cur(c,"mb"),sub:/^(OP|ST|EB|PRB|P)\d*-\d{3}$/.test(c.id)?"型番で検索":"",url:"https://akihabara-cardshop.com/onepice-kaitori/",btn:"買取表",copy:/^(OP|ST|EB|PRB|P)\d*-\d{3}$/.test(c.id)?c.id:""});
   const si=cur(c,"si");
   if(si){add({t:"trade",tl:"取引相場",shop:"スニーカーダンク",lab:"状態A",price:cur(c,"sa"),sub:cur(c,"sn")!=null?`30日で${cur(c,"sn")}件`:"",url:"https://snkrdunk.com/apparels/"+si,btn:"見る"});
     add({t:"trade",tl:"取引相場",shop:"スニーカーダンク",lab:"PSA10",price:cur(c,"sp"),sub:"",url:"https://snkrdunk.com/apparels/"+si,btn:"見る"})}
   const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;
-  if(e)[["y","Yahoo!フリマ"],["m","メルカリ"]].forEach(([s,l])=>{const v=e[s]||[];
-    add({t:"flea",tl:"フリマ相場",shop:l,lab:"売り切れの中央値",price:v[0],sub:v[1]?`直近${v[1]}件`:"",url:"",btn:""});
-    (v[2]||[]).forEach(([id,p,t,d])=>add({t:"sold",tl:"売り切れ",shop:l,lab:t||id,price:p,sub:d||"",url:fleaItemUrl(s,id),btn:"見る",nf:1}))});
+  if(e)[["y","Yahoo!フリマ"],["m","メルカリ"],["a","ヤフオク"]].forEach(([s,l])=>{const v=e[s]||[];
+    add({t:"flea",tl:s==="a"?"落札相場":"フリマ相場",shop:l,lab:s==="a"?"落札の中央値":"売り切れの中央値",price:v[0],sub:v[1]?`直近${v[1]}件`:"",url:"",btn:""});
+    (v[2]||[]).forEach(([id,p,t,d])=>add({t:"sold",tl:s==="a"?"落札":"売り切れ",shop:l,lab:t||id,price:p,sub:d||"",url:fleaItemUrl(s,id),btn:"見る",nf:1}))});
   if(c.ysell!=null||c.ybuy!=null){add({t:"ref",tl:"参考",shop:"遊々亭",lab:"販売（"+(c.pack==="op18"?"2026/11/22":YUYU_DATE)+"）",price:c.ysell,sub:"",url:"",btn:""});
     add({t:"ref",tl:"参考",shop:"遊々亭",lab:"買取（"+(c.pack==="op18"?"2026/11/22":YUYU_DATE)+"）",price:c.ybuy,sub:"",url:"",btn:""})}
   return L;
 }
-const ST_TYPES=[["sell","販売"],["buy","買取"],["trade","取引相場"],["flea","フリマ相場"],["sold","売り切れ出品"],["ref","参考"]];
+const ST_TYPES=[["sell","販売"],["buy","買取"],["trade","取引相場"],["flea","フリマ・ヤフオク相場"],["sold","売れた出品"],["ref","参考"]];
 function stTiles(c,root){
   const all=stListings(c);const types=STL.types||ST_TYPES.map(t=>t[0]);
   const mn=+STL.min||0,mx=+STL.max||Infinity;
@@ -1682,7 +1700,7 @@ function renderCardV2(uid,free){
   const vars=DATA.filter(x=>x.base===c.base&&x.id===c.id).sort((a,b)=>(a.ver>b.ver)-(a.ver<b.ver)||a.porder-b.porder||(price(a)||0)-(price(b)||0)).slice(0,12);
   const ch=(x,l)=>`<div class="stchg"><span>${l}</span><b class="${x?(x.diff>=0?"up":"down"):""}">${x?(x.diff>=0?"+":"")+x.pct.toFixed(1)+"%":"—"}</b></div>`;
   const imgSrc=imgOf(c)?(/^fa-/.test(IMG[c.uid]||"")?`<a href="https://fullahead-onepiece-cardgame.com/shopdetail/${String(IMG[c.uid]).slice(3).padStart(12,"0")}/" target="_blank" rel="noopener">フルアヘッド</a>`:"公式カードリスト"):"";
-  const sell=c.ki>=0?[["cm","cs"],["ua","ka"],["ub","kb"],["uc","kc"]].map(([pf,kf])=>({p:cur(c,pf),k:cur(c,kf)})).filter(o=>o.p!=null&&o.k>0).sort((a,b)=>a.p-b.p)[0]:null;
+  const sell=c.ki>=0?[["cm","cs"],["ua","ka"],["ub","kb"],["uc","kc"]].map(([pf,kf])=>({p:cur(c,pf==="cm"&&!PAID()?"cr":pf),k:cur(c,kf)})).filter(o=>o.p!=null&&o.k>0).sort((a,b)=>a.p-b.p)[0]:null;
   const mb=cur(c,"mb");
   app.innerHTML=`${statusNote()}<div class="crumb"><a href="#home">ホーム</a> &gt; <a href="#cards">カード一覧</a> &gt; <a href="#cards" data-pack="${c.pack}">${esc(c.set)}</a> &gt; ${esc(c.name)}</div>
   <div class="sthero">
@@ -1729,7 +1747,7 @@ function renderCardV2(uid,free){
     ls.querySelectorAll(".stfty input").forEach(i=>i.onchange=()=>{STL.types=[...ls.querySelectorAll(".stfty input:checked")].map(x=>x.value);stTiles(c,ls)});
     ["stmin","stmax"].forEach(id=>{const i=ls.querySelector("#"+id);i.oninput=()=>{STL[id==="stmin"?"min":"max"]=i.value.replace(/[^\d]/g,"");stTiles(c,ls)}});
     stTiles(c,ls)}
-  if(c.ki>=0&&!FCARD)loadFleaCards().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
+  if(c.ki>=0&&!FSH[String(c.id).split("-")[0].toUpperCase()])loadFleaCards(c).then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
   if(!free&&c.ki>=0&&DET.f==="sa"&&!SNKH){loadSnkHist().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});}
   let snkSer=null;
   if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});

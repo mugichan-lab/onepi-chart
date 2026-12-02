@@ -49,7 +49,9 @@ def pub_doc(d):
     cm, mb, sa, fc = csv(d.get("cm")), csv(d.get("mb")), csv(d.get("sa")), csv(d.get("fc"))
     n = max(len(cm), len(mb), len(sa), len(fc))
     g = lambda a, i: a[i] if i < len(a) else None
-    md = [med([g(cm, i), g(mb, i), g(sa, i), g(fc, i)]) for i in range(n)]
+    fn = csv(d.get("fn"))
+    # 相場：フリマ・ヤフオクの売り切れ価格（3件以上あれば）を優先。少ないときはショップ・スニダン・買取と合わせた中央値
+    md = [(round(g(fc, i)) if g(fc, i) and (g(fn, i) or 0) >= 3 else med([g(cm, i), g(mb, i), g(sa, i), g(fc, i)])) for i in range(n)]
     try: bx = json.loads(d["bx"]) if d.get("bx") else {}
     except Exception: bx = {}
     try: bxf = json.loads(d["bxf"]) if d.get("bxf") else {}
@@ -137,10 +139,20 @@ def pack():
     # 無料プラン向け：最新日のショップ別価格と、フリマの売り切れ履歴はそのまま公開する
     if done:
         open(os.path.join(PUB, "latest.json"), "wb").write(open(os.path.join(DATA, done[-1] + ".json"), "rb").read())
-    for f in ("flea_cards.json", "flea_items.json"):
-        fc = os.path.join(DATA, f)
-        if os.path.exists(fc):
-            open(os.path.join(PUB, f), "wb").write(open(fc, "rb").read())
+    fi = os.path.join(DATA, "flea_items.json")
+    if os.path.exists(fi):
+        open(os.path.join(PUB, "flea_items.json"), "wb").write(open(fi, "rb").read())
+    # カードの売り切れ履歴は大きいので、型番の頭（OP18, EB02 など）ごとに分けて公開する
+    fc = os.path.join(DATA, "flea_cards.json")
+    if os.path.exists(fc):
+        allc = json.load(open(fc)); shards = {}
+        for k, v in allc.items():
+            shards.setdefault(k.split("-")[0].upper(), {})[k] = v
+        os.makedirs(os.path.join(PUB, "flea"), exist_ok=True)
+        for sk, v in shards.items():
+            json.dump(v, open(os.path.join(PUB, "flea", sk + ".json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        old = os.path.join(PUB, "flea_cards.json")
+        if os.path.exists(old): os.remove(old)
     json.dump(done, open(os.path.join(SEC, "index.json"), "w"))
     json.dump(done, open(os.path.join(PUB, "index.json"), "w"))
     print("packed", len(done), "days +", [f for f in EXTRA if os.path.exists(os.path.join(DATA, f))])
