@@ -805,7 +805,7 @@ const DATA = RAW.map(([pack,id,rar,name0,ysell,ybuy])=>{
 const BYUID={}; DATA.forEach(c=>BYUID[c.uid]=c);
 
 const FIELDS=["cm","cs","ci","ua","ka","ia","ub","kb","ib","uc","kc","ic","cp","kp","ip","cu","mb","sa","sn","sp","si","fc"];
-let FCARD=null,FCARDP=null;const loadFleaCards=()=>FCARDP||(FCARDP=fetch("data/flea_cards.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>FCARD=j));
+let FCARD=null,FCARDP=null;const loadFleaCards=()=>FCARDP||(FCARDP=fetch("data/pub/flea_cards.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>FCARD=j));
 let SNKH=null,SNKHP=null;const loadSnkHist=()=>SNKHP||(SNKHP=fetch("data/snk_hist.json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>SNKH=j));
 let DATES=[], SER={}, BXS=[], BXF=[], loadState="loading"; FIELDS.forEach(f=>SER[f]=[]);
 const parseCsv=s=>(s||"").split(",").map(v=>v===""?null:+v);
@@ -1506,7 +1506,10 @@ loadDb=async function(){
       const ds=idx.slice().sort().slice(-400);
       const pub=(await Promise.all(ds.map(d=>fetch("data/pub/"+d+".json").then(r=>r.ok?r.json():null).catch(()=>null)))).filter(d=>d&&d.date);
       docs=pub.map(d=>({date:d.date,cm:d.md,bx:JSON.stringify(Object.fromEntries(Object.entries(d.bmd||{}).map(([k,v])=>[k,[v]])))}));
-      FCARD={};FCARDP=Promise.resolve(FCARD);SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI={};FLEAIP=Promise.resolve(FLEAI);
+      // 最新日のショップ別価格（相場の数字は中央値のまま、ほかの項目を足す）
+      const lt=await fetch("data/pub/latest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);
+      if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}}
+      FCARD=null;FCARDP=null;SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI={};FLEAIP=Promise.resolve(FLEAI);
     }
     DATES=docs.map(d=>d.date);
     for(const f of FIELDS) SER[f]=docs.map(d=>d[f]!=null?parseCsv(d[f]):null);
@@ -1667,8 +1670,8 @@ function renderCardV2(uid,free){
   const vars=DATA.filter(x=>x.base===c.base&&x.id===c.id).sort((a,b)=>(a.ver>b.ver)-(a.ver<b.ver)||a.porder-b.porder||(price(a)||0)-(price(b)||0)).slice(0,12);
   const ch=(x,l)=>`<div class="stchg"><span>${l}</span><b class="${x?(x.diff>=0?"up":"down"):""}">${x?(x.diff>=0?"+":"")+x.pct.toFixed(1)+"%":"—"}</b></div>`;
   const imgSrc=imgOf(c)?(/^fa-/.test(IMG[c.uid]||"")?`<a href="https://fullahead-onepiece-cardgame.com/shopdetail/${String(IMG[c.uid]).slice(3).padStart(12,"0")}/" target="_blank" rel="noopener">フルアヘッド</a>`:"公式カードリスト"):"";
-  const sell=!free&&c.ki>=0?[["cm","cs"],["ua","ka"],["ub","kb"],["uc","kc"]].map(([pf,kf])=>({p:cur(c,pf),k:cur(c,kf)})).filter(o=>o.p!=null&&o.k>0).sort((a,b)=>a.p-b.p)[0]:null;
-  const mb=!free?cur(c,"mb"):null;
+  const sell=c.ki>=0?[["cm","cs"],["ua","ka"],["ub","kb"],["uc","kc"]].map(([pf,kf])=>({p:cur(c,pf),k:cur(c,kf)})).filter(o=>o.p!=null&&o.k>0).sort((a,b)=>a.p-b.p)[0]:null;
+  const mb=cur(c,"mb");
   app.innerHTML=`${statusNote()}<div class="crumb"><a href="#home">ホーム</a> &gt; <a href="#cards">カード一覧</a> &gt; <a href="#cards" data-pack="${c.pack}">${esc(c.set)}</a> &gt; ${esc(c.name)}</div>
   <div class="sthero">
     <div class="stpic">${thumb(c,"lg")}</div>
@@ -1686,7 +1689,7 @@ function renderCardV2(uid,free){
   ${c.ki>=0?`<div class="stsec"><div class="sthd"><h2>相場の推移</h2><span class="seg">${ST_RANGES.map(([d,l])=>`<button class="btn ${DET.range===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
     ${free?"":`<div class="stsrc">${[["cm","状態A"],["ua","A-"],["ub","B"],["uc","C"],["cp","PSA10"],["mb","買取"],["sa","スニダン"],["sp","スニダンPSA10"],["fc","フリマ"]].map(([f,l])=>`<button class="${DET.f===f?"on":""}" data-f="${f}">${l}</button>`).join("")}</div>`}
     <div class="stchart">${nd>=2||DET.f==="sa"?`<div class="chartwrap"><canvas id="pc"></canvas></div>`:`<div class="empty">推移グラフは2日分以上のデータがたまると表示されます</div>`}</div></div>
-  ${free?"":`<div class="stsec"><h2 class="sth2">売買の目安：</h2><div class="storder">
+  ${`<div class="stsec"><h2 class="sth2">売買の目安：</h2><div class="storder">
     <div class="stoi"><span class="stoic">🛒</span>${sell?`<b>${yen(sell.p)}</b>から販売中（カードラッシュ・在庫${sell.k}枚）`:"在庫のある販売はありません"}</div>
     <div class="stoi"><span class="stoic">💴</span>${mb!=null?`<b>${yen(mb)}</b>で買取中（メルカード秋葉原）`:"買取価格の記録はありません"}</div></div></div>
   <div class="stsec stls"><div class="stbar"><button class="stfbtn" id="stf">フィルター</button><span class="stcnt"></span>
@@ -1695,11 +1698,11 @@ function renderCardV2(uid,free){
     <div class="stfil" ${STL.open?"":"hidden"}><div class="stfty">${ST_TYPES.map(([t,l])=>`<label><input type="checkbox" value="${t}" ${(STL.types||ST_TYPES.map(x=>x[0])).includes(t)?"checked":""}> ${l}</label>`).join("")}</div>
       <div class="stfpr">価格 <input id="stmin" inputmode="numeric" placeholder="¥" value="${esc(STL.min)}"> - <input id="stmax" inputmode="numeric" placeholder="¥" value="${esc(STL.max)}"></div></div>
     <div class="stlist"></div>
-    <p class="foot">状態はカードラッシュの基準です。状態A＝状態表記なし（小さな白カケ・擦れ程度）、A-＝小さな傷・光沢痕など、B＝目立つ白カケ・凹み・軽い折れなど、C＝折れ跡が残る・全体に傷が多い。フリマ相場は相場5,000円以上のカードだけを対象に3日に1回集計し、タイトルに型番が入った1枚の売り切れ出品（鑑定品・まとめ売り・傷あり・海外版を除く）のうち同じ仕様と判定できたものの中央値です。</p></div>
-  <div class="stsec"><h2 class="sth2">直近の相場</h2><div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>日付</th><th>A（美品）</th><th>A-</th><th>B</th><th>C</th><th>PSA10</th><th>買取</th><th>スニダン</th><th>在庫(A)</th></tr></thead><tbody>
+    <p class="foot">状態はカードラッシュの基準です。状態A＝状態表記なし（小さな白カケ・擦れ程度）、A-＝小さな傷・光沢痕など、B＝目立つ白カケ・凹み・軽い折れなど、C＝折れ跡が残る・全体に傷が多い。フリマ相場は相場5,000円以上のカードだけを対象に3日に1回集計し、タイトルに型番が入った1枚の売り切れ出品（鑑定品・まとめ売り・傷あり・海外版を除く）のうち同じ仕様と判定できたものの中央値です。</p></div>`}
+  ${free?"":`<div class="stsec"><h2 class="sth2">直近の相場</h2><div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>日付</th><th>A（美品）</th><th>A-</th><th>B</th><th>C</th><th>PSA10</th><th>買取</th><th>スニダン</th><th>在庫(A)</th></tr></thead><tbody>
   ${DATES.map((d,i)=>i).reverse().slice(0,14).map(i=>{const g=f=>SER[f][i]?SER[f][i][c.ki]??null:null;const am=SER.ua[i]?g("ua"):g("cu");return `<tr><td>${DATES[i]}</td><td>${yen(g("cm"))}</td><td>${yen(am)}</td><td>${yen(g("ub"))}</td><td>${yen(g("uc"))}</td><td>${yen(g("cp"))}</td><td>${yen(g("mb"))}</td><td>${yen(g("sa"))}</td><td>${g("cs")??"—"}</td></tr>`}).join("")||`<tr><td colspan="9">データなし</td></tr>`}
   </tbody></table></div></div>`}
-  ${free?upsell("ショップ別の価格・販売履歴は有料プランで見られます","カードラッシュの状態別価格と在庫、メルカードの買取価格、スニダンの取引相場、フリマの売却相場と参考にした出品、毎日の履歴をすべて確認できます。"):""}`
+  ${free?upsell("毎日の相場の履歴は有料プランで見られます","ショップ別・状態別の価格を日ごとにさかのぼって確認できます。"):""}`
   :`<div class="panel" style="margin-top:14px"><p class="foot" style="margin:0">このカード（プロモ・ドン!!カードなど）は毎日の価格取得の対象外です。遊々亭の参考価格（${YUYU_DATE}）：販売 ${yen(c.ysell)} ／ 買取 ${yen(c.ybuy)}</p></div>`}
   ${rel.length?`<div class="stsec"><h2 class="sth2">同じ弾の人気カード</h2><div class="rel">${rel.map(x=>`<a href="#card-${x.uid}">${thumb(x,"sm")}<span>${esc(x.name)}<b>${yen(price(x))}</b></span></a>`).join("")}</div></div>`:""}`;
   if(free)bindUpsell();
@@ -1714,7 +1717,7 @@ function renderCardV2(uid,free){
     ls.querySelectorAll(".stfty input").forEach(i=>i.onchange=()=>{STL.types=[...ls.querySelectorAll(".stfty input:checked")].map(x=>x.value);stTiles(c,ls)});
     ["stmin","stmax"].forEach(id=>{const i=ls.querySelector("#"+id);i.oninput=()=>{STL[id==="stmin"?"min":"max"]=i.value.replace(/[^\d]/g,"");stTiles(c,ls)}});
     stTiles(c,ls)}
-  if(!free&&c.ki>=0&&!FCARD)loadFleaCards().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
+  if(c.ki>=0&&!FCARD)loadFleaCards().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
   if(!free&&c.ki>=0&&DET.f==="sa"&&!SNKH){loadSnkHist().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});}
   let snkSer=null;
   if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});
