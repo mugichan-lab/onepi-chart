@@ -143,7 +143,7 @@ def page(title, desc, path, body, og_img=None, card="summary"):
 <meta name="twitter:card" content="{card}"><meta name="twitter:site" content="@mugi_chart"><meta name="twitter:image" content="{og}">
 <link rel="icon" href="/img/mugi.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/img/app-180.png"><meta name="theme-color" content="#0b0a1d">
 <style>{CSS}</style></head><body><header><a href="/"><img src="/img/app-180.png" alt="">むぎチャート</a></header><main>{body}</main>
-<footer><a href="/">むぎチャート｜ワンピースカード相場チャート</a></footer></body></html>"""
+<footer><a href="/">むぎチャート｜ワンピースカード相場チャート</a><br>当サイトはアフィリエイト広告（メルカリアンバサダー等）を利用しています。</footer></body></html>"""
 
 
 def main():

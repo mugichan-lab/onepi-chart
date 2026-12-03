@@ -55,6 +55,7 @@ nav.top a.on,nav.top a:hover{background:rgba(255,255,255,.12);opacity:1}
 .hsearch{margin-left:auto;flex:0 1 260px}
 .hsearch input{width:100%;border:0;border-radius:18px;padding:8px 14px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
 /* bottom nav */
+.sitefoot{text-align:center;color:#8a86a3;font-size:11px;line-height:1.6;padding:18px 16px 90px}
 nav.bottom{display:none;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:30;padding-bottom:env(safe-area-inset-bottom)}
 nav.bottom a{flex:1;text-align:center;text-decoration:none;font-size:10px;color:var(--sub);padding:7px 0 6px;font-weight:700}
 nav.bottom a .ic{display:block;font-size:18px;line-height:1.2}
@@ -669,6 +670,7 @@ html.iosbar body{padding-bottom:100px!important}
   <button class="acct" id="acct" type="button" style="display:none">ログイン</button>
 </div></header>
 <main id="app"></main>
+<footer class="sitefoot">当サイトはアフィリエイト広告（メルカリアンバサダー等）を利用しています。外部サイトへのリンクから購入された場合、当サイトに報酬が支払われることがあります。</footer>
 <nav class="bottom" id="nbot"></nav>
 <div class="modal" id="modal"><div class="box" id="mbox"></div></div>
 <div class="toast" id="toast"></div>
@@ -1297,7 +1299,7 @@ let BXD={f:0,range:9999};
 let FLEAI=null,FLEAIP=null;const loadFleaItems=()=>FLEAIP||(FLEAIP=fetch("data/pub/flea_items.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>FLEAI=j));
 // アフィリエイト：登録後に各サービスの設定を入れると、外部の販売・出品ページへのリンクに自動で付く
 const AFF={
-  mercari:null,   // 例: {param:"afid", id:"XXXX"}（メルカリアンバサダー）
+  mercari:{param:"afid",id:"7388836007"},   // メルカリアンバサダー
   yahoo:null,     // 例: {sid:"XXXX", pid:"XXXX"}（バリューコマース：ヤフオク・Yahoo!フリマ）
   cardrush:null,  // 例: 提携先の計測URLの前半（URLをエンコードして末尾に付ける形式）
   snkrdunk:null
