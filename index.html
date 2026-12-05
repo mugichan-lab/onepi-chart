@@ -779,6 +779,56 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .seg .spill.noanim,.lite .seg .spill.noanim{transition:none!important}
 .seg.pl .btn,.lite .seg.pl .btn{transition:color .3s ease!important}
 @media(max-width:760px){.seg.pl .btn{padding:6px 10px}}
+
+/* ===== カードページ：TCGplayer風の購入・在庫情報 ===== */
+.tcg h3{font-size:16px;font-weight:900;margin:0 0 10px}.tcg h4{font-size:13px;font-weight:800;margin:14px 0 8px;color:var(--sub)}
+.tcgtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
+.tcgbox,.tcgpp,.tcgsales,.stls{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(20,28,45,.05)}
+.tcgln{font-size:13px;color:var(--sub);padding-bottom:10px;border-bottom:1px solid var(--line)}.tcgln b{color:var(--ink);font-size:15px}
+.tcgsp{padding:14px 0;display:flex;flex-direction:column;gap:4px}
+.tcgspt{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.tcgspp{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tcgbtn{display:block;text-align:center;margin-top:10px;background:#16a34a;color:#fff!important;text-decoration:none;font-weight:800;font-size:15px;padding:12px;border-radius:10px;box-shadow:0 4px 12px rgba(22,163,74,.3)}
+.tcgbtn:hover{background:#12803c}
+.tcgsell{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:13px}.tcgsell b{font-size:17px}.tcgsell a{margin-left:auto;color:#12804c;font-weight:700;text-decoration:none}
+.tprs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tpr{background:#fff;padding:10px 12px;display:flex;flex-direction:column;gap:1px}.tpr span{font-size:12px;color:var(--sub)}.tpr b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}.tpr small{font-size:11px;color:var(--sub)}
+.tsnap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.tsnap div{background:#f6f7fa;border-radius:8px;padding:8px 10px}.tsnap span{display:block;font-size:11px;color:var(--sub)}.tsnap b{font-size:15px;font-variant-numeric:tabular-nums}
+.tcgsales{margin-top:14px}
+.tsl{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tslh,.tslr{display:grid;grid-template-columns:56px 92px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:9px 12px;font-size:13px}
+.tslh{background:#f6f7fa;color:var(--sub);font-size:12px;font-weight:700}.tslh span:last-child,.tslr b{text-align:right}
+.tslr{border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}.tslr:hover{background:#f6faf7}
+.tst{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub)}.tss{font-weight:700}
+.tslmore{display:block;width:100%;border:0;border-top:1px solid var(--line);background:#fff;color:#12804c;font:inherit;font-weight:700;padding:10px;cursor:pointer}
+.stls{margin-top:14px}
+.tlh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}.tlh h2{font-size:18px;font-weight:900;margin:0}
+.tlh .stsort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub)}.tlh .stsort select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;background:#fff}
+.tchips{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:8px}.tchips::-webkit-scrollbar{display:none}
+.tcl{font-size:12px;color:var(--sub);font-weight:700;min-width:30px}
+.tch{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.tch.on{background:#eaf7ef;border-color:#16a34a;color:#12804c}
+.tll{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:6px}
+.tl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.9fr) 116px;gap:12px;align-items:center;padding:12px 14px;background:#fff}
+.tl+.tl{border-top:1px solid var(--line)}
+.tl.so{opacity:.55}
+.tls{display:flex;flex-direction:column;gap:3px;min-width:0}.tls b{font-size:14px}
+.ttag{align-self:flex-start;font-size:10px;font-weight:800;padding:1px 7px;border-radius:4px;background:#f1f3f6;color:var(--sub)}
+.t-sell .ttag{background:#eaf7ef;color:#12804c}.t-buy .ttag{background:#fff4e5;color:#b45309}.t-trade .ttag{background:#e8f3fb;color:#1d6fa5}
+.tlc{display:flex;flex-direction:column;gap:3px;min-width:0}.tlsub{font-size:12px;color:var(--sub)}.tlab{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb{align-self:flex-start;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid}
+.cA{color:#12804c;border-color:#9fd8b3;background:#f0faf3}.cAm{color:#4d7c0f;border-color:#c5e09a;background:#f7fbee}.cB{color:#b45309;border-color:#f3cf9b;background:#fff8ee}.cC{color:#b91c1c;border-color:#f5b5b5;background:#fff4f4}.cPSA10{color:#6d28d9;border-color:#d4c1f7;background:#f7f3ff}
+.tlp{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}.tlp b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.tlow{font-size:10px;font-weight:800;color:#fff;background:#16a34a;border-radius:4px;padding:1px 6px}
+.tlbtn{display:block;text-align:center;text-decoration:none;font-size:13px;font-weight:800;padding:9px 6px;border-radius:9px;border:1px solid var(--line);color:var(--ink)!important;background:#fff}
+.tlbtn.pri{background:#16a34a;border-color:#16a34a;color:#fff!important}.tlbtn.ghost{border-color:transparent;color:var(--sub)!important}
+@media(max-width:760px){
+ .tcgtop{grid-template-columns:1fr}
+ .tsnap{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tslh,.tslr{grid-template-columns:44px 74px minmax(0,1fr) 70px;gap:6px;padding:9px 10px;font-size:12px}
+ .tl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s p" "c b";gap:8px 10px;padding:12px}
+ .tls{grid-area:s}.tlc{grid-area:c}.tlp{grid-area:p}.tlbtn{grid-area:b;min-width:104px}
+}
 </style>
 </head>
 <body>
@@ -1898,19 +1948,62 @@ function stListings(c){
   return L;
 }
 const ST_TYPES=[["sell","販売"],["buy","買取"],["trade","取引相場"],["flea","フリマ・ヤフオク相場"],["sold","売れた出品"],["ref","参考"]];
+const condOf=o=>/PSA10/.test(o.lab)?"PSA10":/A-/.test(o.lab)?"A-":/状態B/.test(o.lab)?"B":/状態C/.test(o.lab)?"C":/状態A/.test(o.lab)?"A":"";
+const ST_CONDS=["all","A","A-","B","C","PSA10"];
+function tcgSold(c){const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e)return [];const L=[];
+  [["y","Yahoo!フリマ"],["m","メルカリ"],["a","ヤフオク"]].forEach(([s,l])=>((e[s]||[])[2]||[]).forEach(([id,p,t,d])=>L.push({site:l,s,id,p,t:t||id,d:d||""})));
+  return L.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.p-a.p)}
+function tcgBlock(c){
+  const all=stListings(c).filter(o=>o.t!=="sold");
+  const sells=all.filter(o=>o.t==="sell"&&!o.soldout).sort((a,b)=>a.price-b.price),best=sells[0];
+  const buys=all.filter(o=>o.t==="buy").sort((a,b)=>b.price-a.price),bb=buys[0];
+  const sold=tcgSold(c),last=sold[0];
+  const cut=new Date(Date.now()-90*864e5).toISOString().slice(0,10),s90=sold.filter(x=>x.d>=cut),ps=s90.map(x=>x.p);
+  const days=s90.length?Math.max(1,Math.round((Date.now()-new Date(s90[s90.length-1].d))/864e5)):0;
+  const pp=(k,v,sub)=>`<div class="tpr"><span>${k}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+  const cb=x=>x?`<span class="cb c${x.replace("-","m")}">${x==="PSA10"?"PSA10":"状態"+x}</span>`:"";
+  return `<div class="stsec tcg">
+  <div class="tcgtop">
+    <div class="tcgbox">
+      <div class="tcgln"><b>${sells.length}</b>件の販売・最安 <b>${best?yen(best.price):"—"}</b></div>
+      ${best?`<div class="tcgsp"><div class="tcgspt">${cb(condOf(best))}<span>${esc(best.shop)}</span></div>
+        <div class="tcgspp">${yen(best.price)}</div><div class="foot">${esc(best.sub)}</div>
+        <a class="tcgbtn" href="${best.url}" target="_blank" rel="noopener">購入する</a></div>`:`<div class="tcgsp empty">在庫のある販売はありません</div>`}
+      ${bb?`<div class="tcgsell"><span>売るなら</span><b>${yen(bb.price)}</b><span class="foot">${esc(bb.shop)}</span>${bb.url?`<a href="${bb.url}" target="_blank" rel="noopener"${bb.copy?` data-copy="${esc(bb.copy)}"`:""}>${bb.btn} ›</a>`:""}</div>`:""}
+    </div>
+    <div class="tcgpp">
+      <h3>価格データ</h3>
+      <div class="tprs">${pp("相場",yen(price(c)))}${pp("直近の売却",last?yen(last.p):"—",last?esc(last.d.slice(5).replace("-","/"))+" "+esc(last.site):"")}${pp("販売の最安",best?yen(best.price):"—",best?esc(best.shop):"")}${pp("買取の最高",bb?yen(bb.price):"—",bb?esc(bb.shop):"")}</div>
+      <h4>3か月のスナップショット</h4>
+      <div class="tsnap"><div><span>最安の売却</span><b>${ps.length?yen(Math.min(...ps)):"—"}</b></div><div><span>最高の売却</span><b>${ps.length?yen(Math.max(...ps)):"—"}</b></div><div><span>売れた件数</span><b>${s90.length}件</b></div><div><span>1日平均</span><b>${s90.length?(s90.length/days).toFixed(1)+"件":"—"}</b></div></div>
+      <p class="foot">フリマ・ヤフオクで売れた出品から集計（記録できた分のみ）</p>
+    </div>
+  </div>
+  ${sold.length?`<div class="tcgsales"><h3>最近の売却</h3><div class="tsl">
+    <div class="tslh"><span>日付</span><span>サイト</span><span>出品タイトル</span><span>価格</span></div>
+    ${sold.slice(0,8).map(x=>`<a class="tslr" href="${fleaItemUrl(x.s,x.id)}" target="_blank" rel="noopener nofollow"><span>${esc(x.d.slice(5).replace("-","/"))}</span><span class="tss">${esc(x.site)}</span><span class="tst">${esc(x.t)}</span><b>${yen(x.p)}</b></a>`).join("")}
+    ${sold.length>8?`<button class="tslmore" type="button">すべて見る（${sold.length}件）</button>`:""}</div></div>`:""}
+  <div class="stls">
+    <div class="tlh"><h2><span class="stcnt"></span></h2><label class="stsort">並べ替え<select id="sts"><option value="asc">価格の安い順</option><option value="desc">価格の高い順</option><option value="type">種類順</option></select></label></div>
+    <div class="tchips"><span class="tcl">状態</span>${ST_CONDS.map(k=>`<button type="button" class="tch ${(STL.cond||"all")===k?"on":""}" data-cond="${k}">${k==="all"?"すべて":k}</button>`).join("")}</div>
+    <div class="tchips"><span class="tcl">種類</span>${ST_TYPES.filter(t=>t[0]!=="sold").map(([t,l])=>`<button type="button" class="tch ${(STL.types||ST_TYPES.map(x=>x[0])).includes(t)?"on":""}" data-ty="${t}">${l}</button>`).join("")}</div>
+    <div class="stlist tll"></div>
+    <p class="foot">状態はカードラッシュの基準です。状態A＝状態表記なし（小さな白カケ・擦れ程度）、A-＝小さな傷・光沢痕など、B＝目立つ白カケ・凹み・軽い折れなど、C＝折れ跡が残る・全体に傷が多い。フリマ・ヤフオク相場は、タイトルに型番が入った1枚の売り切れ出品（鑑定品・まとめ売り・傷あり・海外版を除く）のうち同じ仕様と判定できたものの中央値です。</p>
+  </div></div>`;
+}
 function stTiles(c,root){
-  const all=stListings(c);const types=STL.types||ST_TYPES.map(t=>t[0]);
-  const mn=+STL.min||0,mx=+STL.max||Infinity;
-  let L=all.filter(o=>types.includes(o.t)&&o.price>=mn&&o.price<=mx);
+  const all=stListings(c).filter(o=>o.t!=="sold");const types=STL.types||ST_TYPES.map(t=>t[0]);const cond=STL.cond||"all";
+  let L=all.filter(o=>types.includes(o.t)&&(cond==="all"||condOf(o)===cond));
   const ord=ST_TYPES.map(t=>t[0]);
-  L.sort(STL.sort==="asc"?(a,b)=>a.price-b.price:STL.sort==="desc"?(a,b)=>b.price-a.price:(a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.price-b.price);
-  root.querySelector(".stcnt").textContent=`${L.length}件の価格が見つかりました`;
-  root.querySelector(".stlist").className="stlist "+STL.view;
-  root.querySelector(".stlist").innerHTML=L.length?L.map(o=>`<div class="stt t-${o.t}${o.soldout?" so":""}">
-    <div class="stth"><span class="sttl">${o.tl}</span><b>${esc(o.shop)}</b></div>
-    ${STL.view==="grid"?`<div class="stimg">${thumb(c,"sm")}</div>`:""}
-    <div class="stlab">${esc(o.lab)}</div>
-    <div class="stft"><span class="stsub">${esc(o.sub)}</span><span class="stpr">${yen(o.price)}</span>${o.url?`<a class="stbuy" href="${o.url}" target="_blank" rel="noopener${o.nf?" nofollow":""}"${o.copy?` data-copy="${esc(o.copy)}"`:""}>${o.btn}</a>`:""}</div></div>`).join(""):`<div class="empty">条件に合う価格がありません</div>`;
+  L.sort(STL.sort==="asc"?(a,b)=>(a.soldout-b.soldout)||a.price-b.price:STL.sort==="desc"?(a,b)=>b.price-a.price:(a,b)=>ord.indexOf(a.t)-ord.indexOf(b.t)||a.price-b.price);
+  const minP=Math.min(...L.filter(o=>o.t==="sell"&&!o.soldout).map(o=>o.price));
+  root.querySelector(".stcnt").textContent=`${L.length}件の価格`;
+  const cb=x=>x?`<span class="cb c${x.replace("-","m")}">${x==="PSA10"?"PSA10":"状態"+x}</span>`:"";
+  root.querySelector(".stlist").innerHTML=L.length?L.map(o=>`<div class="tl t-${o.t}${o.soldout?" so":""}">
+    <div class="tls"><b>${esc(o.shop)}</b><span class="ttag">${o.tl}</span></div>
+    <div class="tlc">${cb(condOf(o))||`<span class="tlab">${esc(o.lab)}</span>`}<span class="tlsub">${esc(o.sub)}</span></div>
+    <div class="tlp"><b>${yen(o.price)}</b>${o.t==="sell"&&!o.soldout&&o.price===minP?`<span class="tlow">最安</span>`:""}</div>
+    ${o.url?`<a class="tlbtn ${o.t==="sell"&&!o.soldout?"pri":""}" href="${o.url}" target="_blank" rel="noopener${o.nf?" nofollow":""}"${o.copy?` data-copy="${esc(o.copy)}"`:""}>${o.t==="sell"?(o.soldout?"売り場を見る":"購入する"):o.btn}</a>`:`<span class="tlbtn ghost">—</span>`}</div>`).join(""):`<div class="empty">条件に合う価格がありません</div>`;
   root.querySelectorAll("[data-copy]").forEach(a=>a.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(a.dataset.copy);toast("型番をコピーしました。買取表の検索欄に貼り付けてください")}catch(e){}}));
 }
 function renderCardV2(uid,free){
@@ -1941,16 +2034,7 @@ function renderCardV2(uid,free){
   ${c.ki>=0?`<div class="stsec"><div class="sthd"><h2>相場の推移</h2><span class="seg">${ST_RANGES.map(([d,l])=>`<button class="btn ${DET.range===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
     ${free?"":`<div class="stsrc">${[["cm","状態A"],["ua","A-"],["ub","B"],["uc","C"],["cp","PSA10"],["mb","買取"],["sa","スニダン"],["sp","スニダンPSA10"],["fc","フリマ"]].map(([f,l])=>`<button class="${DET.f===f?"on":""}" data-f="${f}">${l}</button>`).join("")}</div>`}
     <div class="stchart">${nd>=2||DET.f==="sa"?`<div class="chartwrap"><canvas id="pc"></canvas></div>`:`<div class="empty">推移グラフは2日分以上のデータがたまると表示されます</div>`}</div></div>
-  ${`<div class="stsec"><h2 class="sth2">売買の目安：</h2><div class="storder">
-    <div class="stoi"><span class="stoic">🛒</span>${sell?`<b>${yen(sell.p)}</b>から販売中（カードラッシュ・在庫${sell.k}枚）`:"在庫のある販売はありません"}</div>
-    <div class="stoi"><span class="stoic">💴</span>${mb!=null?`<b>${yen(mb)}</b>で買取中（メルカード秋葉原）`:"買取価格の記録はありません"}</div></div></div>
-  <div class="stsec stls"><div class="stbar"><button class="stfbtn" id="stf">フィルター</button><span class="stcnt"></span>
-    <span class="stviews"><button data-v="list" class="${STL.view==="list"?"on":""}" aria-label="リスト表示">☰</button><button data-v="grid" class="${STL.view==="grid"?"on":""}" aria-label="グリッド表示">▦</button></span>
-    <label class="stsort">並べ替え条件：<select id="sts"><option value="asc">価格（低～高）</option><option value="desc">価格（高～低）</option><option value="type">種類順</option></select></label></div>
-    <div class="stfil" ${STL.open?"":"hidden"}><div class="stfty">${ST_TYPES.map(([t,l])=>`<label><input type="checkbox" value="${t}" ${(STL.types||ST_TYPES.map(x=>x[0])).includes(t)?"checked":""}> ${l}</label>`).join("")}</div>
-      <div class="stfpr">価格 <input id="stmin" inputmode="numeric" placeholder="¥" value="${esc(STL.min)}"> - <input id="stmax" inputmode="numeric" placeholder="¥" value="${esc(STL.max)}"></div></div>
-    <div class="stlist"></div>
-    <p class="foot">状態はカードラッシュの基準です。状態A＝状態表記なし（小さな白カケ・擦れ程度）、A-＝小さな傷・光沢痕など、B＝目立つ白カケ・凹み・軽い折れなど、C＝折れ跡が残る・全体に傷が多い。フリマ相場は相場5,000円以上のカードだけを対象に3日に1回集計し、タイトルに型番が入った1枚の売り切れ出品（鑑定品・まとめ売り・傷あり・海外版を除く）のうち同じ仕様と判定できたものの中央値です。</p></div>`}
+  ${tcgBlock(c)}
   ${free?"":`<div class="stsec"><h2 class="sth2">直近の相場</h2><div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>日付</th><th>A（美品）</th><th>A-</th><th>B</th><th>C</th><th>PSA10</th><th>買取</th><th>スニダン</th><th>在庫(A)</th></tr></thead><tbody>
   ${DATES.map((d,i)=>i).reverse().slice(0,14).map(i=>{const g=f=>SER[f][i]?SER[f][i][c.ki]??null:null;const am=SER.ua[i]?g("ua"):g("cu");return `<tr><td>${DATES[i]}</td><td>${yen(g("cm"))}</td><td>${yen(am)}</td><td>${yen(g("ub"))}</td><td>${yen(g("uc"))}</td><td>${yen(g("cp"))}</td><td>${yen(g("mb"))}</td><td>${yen(g("sa"))}</td><td>${g("cs")??"—"}</td></tr>`}).join("")||`<tr><td colspan="9">データなし</td></tr>`}
   </tbody></table></div></div>`}
@@ -1964,11 +2048,12 @@ function renderCardV2(uid,free){
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{DET.f=b.dataset.f;renderDetail(uid)});
   const ls=app.querySelector(".stls");
   if(ls){const sel=ls.querySelector("#sts");sel.value=STL.sort;sel.onchange=()=>{STL.sort=sel.value;stTiles(c,ls)};
-    ls.querySelector("#stf").onclick=()=>{STL.open=!STL.open;ls.querySelector(".stfil").hidden=!STL.open};
-    ls.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{STL.view=b.dataset.v;ls.querySelectorAll("[data-v]").forEach(x=>x.classList.toggle("on",x===b));stTiles(c,ls)});
-    ls.querySelectorAll(".stfty input").forEach(i=>i.onchange=()=>{STL.types=[...ls.querySelectorAll(".stfty input:checked")].map(x=>x.value);stTiles(c,ls)});
-    ["stmin","stmax"].forEach(id=>{const i=ls.querySelector("#"+id);i.oninput=()=>{STL[id==="stmin"?"min":"max"]=i.value.replace(/[^\d]/g,"");stTiles(c,ls)}});
+    ls.querySelectorAll("[data-cond]").forEach(b=>b.onclick=()=>{STL.cond=b.dataset.cond;ls.querySelectorAll("[data-cond]").forEach(x=>x.classList.toggle("on",x===b));stTiles(c,ls)});
+    ls.querySelectorAll("[data-ty]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");STL.types=[...ls.querySelectorAll("[data-ty].on")].map(x=>x.dataset.ty);stTiles(c,ls)});
     stTiles(c,ls)}
+  const tg=app.querySelector(".tcg");
+  if(tg){tg.querySelectorAll(".tcgbox [data-copy]").forEach(a=>a.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(a.dataset.copy);toast("型番をコピーしました。買取表の検索欄に貼り付けてください")}catch(e){}}));
+    const mb=tg.querySelector(".tslmore");if(mb)mb.onclick=()=>{const sold=tcgSold(c),box=tg.querySelector(".tsl");mb.remove();box.insertAdjacentHTML("beforeend",sold.slice(8).map(x=>`<a class="tslr" href="${fleaItemUrl(x.s,x.id)}" target="_blank" rel="noopener nofollow"><span>${esc(x.d.slice(5).replace("-","/"))}</span><span class="tss">${esc(x.site)}</span><span class="tst">${esc(x.t)}</span><b>${yen(x.p)}</b></a>`).join(""))}}
   if(c.ki>=0&&!FSH[String(c.id).split("-")[0].toUpperCase()])loadFleaCards(c).then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
   if(!free&&c.ki>=0&&DET.f==="sa"&&!SNKH){loadSnkHist().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});}
   let snkSer=null;
