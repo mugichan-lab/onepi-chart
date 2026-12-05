@@ -719,6 +719,26 @@ nav.bottom a,.lite nav.bottom a{transition:color .25s!important;-webkit-tap-high
  .btn:active{transform:scale(.95)!important}
 }
 @media(prefers-reduced-motion:reduce){#app.pg-r,#app.pg-l,#app.pg-f,nav.bottom a.tap .ic{animation:none!important}}
+
+/* ===== ページ切り替え（View Transitions：前のページが出ていき、新しいページが入る） ===== */
+header{view-transition-name:hdr}nav.bottom{view-transition-name:bnav}
+::view-transition-group(hdr),::view-transition-group(bnav){z-index:10}
+::view-transition-old(hdr),::view-transition-new(hdr),::view-transition-old(bnav),::view-transition-new(bnav){animation:none}
+@keyframes vtInR{from{transform:translate3d(100%,0,0)}to{transform:none}}
+@keyframes vtOutL{to{transform:translate3d(-30%,0,0);opacity:.6}}
+@keyframes vtInL{from{transform:translate3d(-30%,0,0);opacity:.6}to{transform:none;opacity:1}}
+@keyframes vtOutR{to{transform:translate3d(100%,0,0)}}
+@keyframes vtIn{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+@keyframes vtOut{to{opacity:0}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.36s;animation-timing-function:cubic-bezier(.22,1,.36,1);mix-blend-mode:normal}
+html.vt-r::view-transition-new(root){animation-name:vtInR;box-shadow:-8px 0 24px rgba(20,28,45,.12)}
+html.vt-r::view-transition-old(root){animation-name:vtOutL}
+html.vt-l::view-transition-new(root){animation-name:vtInL}
+html.vt-l::view-transition-old(root){animation-name:vtOutR;z-index:2;box-shadow:-8px 0 24px rgba(20,28,45,.12)}
+html.vt-f::view-transition-new(root){animation-name:vtIn}
+html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s}
+@media(min-width:761px){html.vt-r::view-transition-new(root){animation-name:vtIn}html.vt-r::view-transition-old(root),html.vt-l::view-transition-old(root){animation-name:vtOut;animation-duration:.2s}html.vt-l::view-transition-new(root){animation-name:vtIn}}
+@media(max-width:760px){@keyframes pgR{from{opacity:.3;transform:translate3d(60%,0,0)}to{opacity:1;transform:none}}@keyframes pgL{from{opacity:.3;transform:translate3d(-40%,0,0)}to{opacity:1;transform:none}}}
 </style>
 </head>
 <body>
@@ -1932,8 +1952,17 @@ renderHome=renderHome2;
     if(cur==="detail"&&prev!=="detail")dir="r";
     else if(prev==="detail"&&cur!=="detail")dir="l";
     else if(cur!=="detail"&&prev!=="detail"&&ORD[cur]!=null&&ORD[prev]!=null&&cur!==prev)dir=ORD[cur]>ORD[prev]?"r":"l";
-    prev=cur;
+    const changed=prev!==cur||dir!=="f";prev=cur;
+    const reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // 対応ブラウザ（iPhone Safari 18以降・Chrome）は、前のページが出ていき新しいページが入ってくる本格的な切り替え
+    if(changed&&!reduce&&document.startViewTransition&&!window.__vtBusy){
+      const de=document.documentElement;de.classList.remove("vt-r","vt-l","vt-f");de.classList.add("vt-"+dir);window.__vtBusy=1;
+      const args=arguments,self=this;
+      try{const vt=document.startViewTransition(()=>{orig.apply(self,args);window.scrollTo(0,0)});
+        vt.finished.finally(()=>{window.__vtBusy=0;de.classList.remove("vt-r","vt-l","vt-f")});return;}catch(e){window.__vtBusy=0}
+    }
     orig.apply(this,arguments);
+    if(!changed)return;
     const a=document.getElementById("app");if(!a)return;
     a.classList.remove("pg-r","pg-l","pg-f");void a.offsetWidth;a.classList.add("pg-"+dir);
     clearTimeout(a._pgT);a._pgT=setTimeout(()=>a.classList.remove("pg-r","pg-l","pg-f"),500);
