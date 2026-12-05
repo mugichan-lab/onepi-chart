@@ -1528,14 +1528,16 @@ function tvChart(cv,o){
   nav.addEventListener("pointerdown",e=>{const R=nav.getBoundingClientRect(),x=e.clientX-R.left,r=ch.timeScale().getVisibleLogicalRange();if(!r)return;
     const mode=e.target.classList.contains("l")?"l":e.target.classList.contains("r")?"r":e.target===win?"m":"j";
     if(mode==="j"){const w=r.to-r.from,c=lgAt(x);ch.timeScale().setVisibleLogicalRange({from:c-w/2,to:c+w/2});return}
-    drag={mode,x0:x,r0:{from:r.from,to:r.to}};nav.setPointerCapture(e.pointerId);e.preventDefault()});
+    drag={mode,x0:x,r0:{from:r.from,to:r.to}};try{nav.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
   nav.addEventListener("pointermove",e=>{if(!drag)return;const R=nav.getBoundingClientRect(),x=e.clientX-R.left,dl=lgAt(x)-lgAt(drag.x0),r=drag.r0;
     if(drag.mode==="m")ch.timeScale().setVisibleLogicalRange({from:r.from+dl,to:r.to+dl});
     else if(drag.mode==="l")ch.timeScale().setVisibleLogicalRange({from:Math.min(r.from+dl,r.to-2),to:r.to});
     else ch.timeScale().setVisibleLogicalRange({from:r.from,to:Math.max(r.to+dl,r.from+2)})});
   const end=()=>{drag=null};nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
-  setRange(o.range);setTimeout(place,60);
-  return {destroy(){try{ch.remove();mi.remove()}catch(e){}},setRange};
+  const refit=()=>{try{mi.timeScale().fitContent()}catch(e){}requestAnimationFrame(place)};
+  if(window.ResizeObserver){const ro=new ResizeObserver(refit);ro.observe(nv);wrap._ro=ro}
+  setRange(o.range);setTimeout(refit,60);setTimeout(refit,400);
+  return {destroy(){try{wrap._ro&&wrap._ro.disconnect();ch.remove();mi.remove()}catch(e){}},setRange};
   }catch(e){console.warn("tvChart",e);return null}
 }
 const yenAx=v=>v>=10000?(Math.round(v/100)/100).toLocaleString()+"万":Math.round(v).toLocaleString()+"円";
