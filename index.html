@@ -698,6 +698,27 @@ nav.bottom a.on{color:var(--red)}nav.bottom a.on .ic{color:var(--red)}
 .sitefoot{color:var(--sub)}
 .stt{background:#fff!important}.stt.t-sell{border-color:#bfe5cc}.stchart{background:#fff}
 
+
+/* ===== ページ切り替え・タップのアニメーション（軽量：transformとopacityだけ。軽量モードでも動かす） ===== */
+@keyframes pgR{from{opacity:0;transform:translate3d(28px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgL{from{opacity:0;transform:translate3d(-28px,0,0)}to{opacity:1;transform:none}}
+@keyframes pgF{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes icPop{0%{transform:scale(1)}40%{transform:scale(1.28) translateY(-2px)}100%{transform:scale(1)}}
+#app.pg-r,.lite #app.pg-r{animation:pgR .32s cubic-bezier(.22,1,.36,1) both!important}
+#app.pg-l,.lite #app.pg-l{animation:pgL .32s cubic-bezier(.22,1,.36,1) both!important}
+#app.pg-f,.lite #app.pg-f{animation:pgF .28s cubic-bezier(.22,1,.36,1) both!important}
+nav.bottom{position:fixed}
+nav.bottom .ind{position:absolute;top:0;left:0;height:3px;border-radius:0 0 3px 3px;pointer-events:none}
+nav.bottom .ind::before{content:"";position:absolute;left:28%;right:28%;top:0;bottom:0;border-radius:0 0 3px 3px;background:#16a34a}
+nav.bottom .ind,.lite nav.bottom .ind{transition:transform .38s cubic-bezier(.34,1.4,.64,1),opacity .2s!important}
+nav.bottom a.tap .ic,.lite nav.bottom a.tap .ic{animation:icPop .38s ease both!important}
+nav.bottom a,.lite nav.bottom a{transition:color .25s!important;-webkit-tap-highlight-color:transparent}
+@media(hover:none){
+ .mrt,.mhl,.lrow,.gcard,.brc,.bcard,.mpk a,.rel a,.mini,.stt,.btn,.mhq a,.lite .mrt,.lite .mhl,.lite .lrow,.lite .gcard,.lite .brc,.lite .bcard,.lite .mpk a,.lite .rel a,.lite .mini,.lite .btn{transition:transform .18s ease!important;-webkit-tap-highlight-color:transparent}
+ .mrt:active,.mhl:active,.lrow:active,.gcard:active,.brc:active,.bcard:active,.mpk a:active,.rel a:active,.mini:active,.stt:active,.mhq a:active{transform:scale(.97)!important}
+ .btn:active{transform:scale(.95)!important}
+}
+@media(prefers-reduced-motion:reduce){#app.pg-r,#app.pg-l,#app.pg-f,nav.bottom a.tap .ic{animation:none!important}}
 </style>
 </head>
 <body>
@@ -911,7 +932,11 @@ function navs(active){
     (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>requestAnimationFrame(()=>movePill(nt.querySelector("a.on"))));setTimeout(()=>movePill(nt.querySelector("a.on")),300);}
   nt.querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.k===active));
   if(!nt.classList.contains("hov"))movePill(nt.querySelector("a.on"));
-  document.getElementById("nbot").innerHTML=NAV.filter(n=>n[0]!=="psa"&&n[0]!=="compare").map(([k,l,i])=>`<a href="#${k}" class="${k===active?"on":""}"><span class="ic">${i}</span>${l}</a>`).join("");
+  const nb=document.getElementById("nbot");
+  if(!nb.querySelector(".ind"))nb.innerHTML=`<span class="ind"></span>`+NAV.filter(n=>n[0]!=="psa"&&n[0]!=="compare").map(([k,l,i])=>`<a href="#${k}" data-k="${k}"><span class="ic">${i}</span>${l}</a>`).join("");
+  const as=[...nb.querySelectorAll("a")],ix=as.findIndex(a=>a.dataset.k===active),ind=nb.querySelector(".ind");
+  as.forEach((a,i)=>{const on=i===ix;if(on&&!a.classList.contains("on")){a.classList.remove("tap");void a.offsetWidth;a.classList.add("tap")}a.classList.toggle("on",on)});
+  if(ind){ind.style.opacity=ix<0?"0":"1";if(ix>=0)ind.style.transform=`translateX(${ix*100}%)`;ind.style.width=(100/as.length)+"%"}
 }
 function movePill(a){const nt=document.getElementById("ntop"),p=nt.querySelector(".pill");if(!p)return;if(!a||!a.offsetWidth){p.style.opacity=0;return}
   p.style.opacity=1;p.style.width=a.offsetWidth+"px";p.style.transform="translateX("+a.offsetLeft+"px)";}
@@ -1895,6 +1920,29 @@ renderHome=renderHome2;
     const pct=(d===7?C.c7:C.c30)[c.ki];const n=lastVal(series(c,f));if(pct==null||n==null)return null;const o=n/(1+pct/100);return {now:n,old:o,diff:n-o,pct}};
   bxChg=function(b,i,d){const C=window.CHG;if(PAID()||i!==0||!C||C.date!==DATES[DATES.length-1]||(d!==7&&d!==30))return _bxChg(b,i,d);
     const pct=(d===7?C.b7:C.b30)[b.key];const n=bxCur(b,0);if(pct==null||n==null)return null;const o=n/(1+pct/100);return {now:n,old:o,diff:n-o,pct}};}
+
+// ===== ページ切り替えアニメーション（スマホ・アプリ版向け。軽い動きだけを使う） =====
+(function(){
+  const ORD={home:0,cards:1,index:2,compare:3,box:4,psa:5,my:6};
+  const key=h=>{h=h||"home";return h.startsWith("card-")||h.startsWith("bx-")?"detail":h.split("/")[0]};
+  let prev=key(location.hash.slice(1));
+  const orig=render;
+  render=function(){
+    const cur=key(location.hash.slice(1));let dir="f";
+    if(cur==="detail"&&prev!=="detail")dir="r";
+    else if(prev==="detail"&&cur!=="detail")dir="l";
+    else if(cur!=="detail"&&prev!=="detail"&&ORD[cur]!=null&&ORD[prev]!=null&&cur!==prev)dir=ORD[cur]>ORD[prev]?"r":"l";
+    prev=cur;
+    orig.apply(this,arguments);
+    const a=document.getElementById("app");if(!a)return;
+    a.classList.remove("pg-r","pg-l","pg-f");void a.offsetWidth;a.classList.add("pg-"+dir);
+    clearTimeout(a._pgT);a._pgT=setTimeout(()=>a.classList.remove("pg-r","pg-l","pg-f"),500);
+  };
+  // アプリ版（ホーム画面から起動）では戻るボタンが無いので、画面の左端から右へスワイプで戻る
+  let sx=0,sy=0,on=false;
+  document.addEventListener("touchstart",e=>{const t=e.touches[0];on=t.clientX<28&&key(location.hash.slice(1))==="detail"&&history.length>1;sx=t.clientX;sy=t.clientY},{passive:true});
+  document.addEventListener("touchend",e=>{if(!on)return;on=false;const t=e.changedTouches[0];if(t.clientX-sx>70&&Math.abs(t.clientY-sy)<60)history.back()},{passive:true});
+})();
 render();initAuth().then(loadDb);
 // ===== アクセス計測（Supabase page_views。個人を特定する情報は保存しない） =====
 (function(){
