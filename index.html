@@ -751,8 +751,9 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .tvwin{position:absolute;z-index:5;touch-action:none;top:0;bottom:0;left:0;width:100%;background:rgba(22,163,74,.12);border-left:2px solid #16a34a;border-right:2px solid #16a34a;cursor:grab}
 .tvwin .h{position:absolute;top:50%;width:14px;height:24px;margin-top:-12px;border-radius:5px;background:#fff;border:1px solid #16a34a;box-shadow:0 1px 3px rgba(20,28,45,.2);cursor:ew-resize}
 .tvwin .h::before{content:"";position:absolute;left:4px;right:4px;top:7px;bottom:7px;border-left:1.5px solid #16a34a;border-right:1.5px solid #16a34a}
-.tvwin .h.l{left:-8px}.tvwin .h.r{right:-8px}
-.tvwin .h::after{content:"";position:absolute;left:-12px;right:-12px;top:-12px;bottom:-12px}
+.tvwin .h.l{left:-15px}.tvwin .h.r{right:-15px}
+.tvwin .h::after{content:"";position:absolute;top:-12px;bottom:-12px}.tvwin .h.l::after{left:-14px;right:0}.tvwin .h.r::after{left:0;right:-14px}
+.tvnav{overflow:visible;margin-left:16px;margin-right:16px}.tvn{border-radius:8px;overflow:hidden}
 .tvwin:active{cursor:grabbing}
 @media(max-width:760px){.tvm{height:260px}.tvlg .tvv{font-size:16px}}
 .ixh{margin:6px 0 14px}
