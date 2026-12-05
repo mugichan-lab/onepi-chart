@@ -829,6 +829,9 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
  .tl{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s p" "c b";gap:8px 10px;padding:12px}
  .tls{grid-area:s}.tlc{grid-area:c}.tlp{grid-area:p}.tlbtn{grid-area:b;min-width:104px}
 }
+.tcgfind{padding:12px 0 2px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}.tcgfind>div{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tcgfind a{flex:1 1 0;min-width:90px;text-align:center;text-decoration:none;font-weight:800;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 6px;background:#fff}.tcgfind a:hover{border-color:#16a34a;color:#12804c}
+.tcgsell{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1953,6 +1956,8 @@ const ST_CONDS=["all","A","A-","B","C","PSA10"];
 function tcgSold(c){const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e)return [];const L=[];
   [["y","Yahoo!フリマ"],["m","メルカリ"],["a","ヤフオク"]].forEach(([s,l])=>((e[s]||[])[2]||[]).forEach(([id,p,t,d])=>L.push({site:l,s,id,p,t:t||id,d:d||""})));
   return L.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.p-a.p)}
+function tcgFind(c){const q=c.id+(c.ver==="p"||c.ver==="sp"?" パラレル":"")+(/PSA/.test(c.name)?" PSA10":""),e=encodeURIComponent(q);
+  return [["メルカリ","https://jp.mercari.com/search?keyword="+e+"&status=on_sale"],["Yahoo!フリマ","https://paypayfleamarket.yahoo.co.jp/search/"+e+"?open=1"],["ヤフオク","https://auctions.yahoo.co.jp/search/search?p="+e]]}
 function tcgBlock(c){
   const all=stListings(c).filter(o=>o.t!=="sold");
   const sells=all.filter(o=>o.t==="sell"&&!o.soldout).sort((a,b)=>a.price-b.price),best=sells[0];
@@ -1969,6 +1974,7 @@ function tcgBlock(c){
       ${best?`<div class="tcgsp"><div class="tcgspt">${cb(condOf(best))}<span>${esc(best.shop)}</span></div>
         <div class="tcgspp">${yen(best.price)}</div><div class="foot">${esc(best.sub)}</div>
         <a class="tcgbtn" href="${best.url}" target="_blank" rel="noopener">購入する</a></div>`:`<div class="tcgsp empty">在庫のある販売はありません</div>`}
+      <div class="tcgfind"><span>フリマ・オークションで出品中を探す</span><div>${tcgFind(c).map(([l,u])=>`<a href="${aff(u)}" target="_blank" rel="noopener nofollow sponsored">${l} ↗</a>`).join("")}</div></div>
       ${bb?`<div class="tcgsell"><span>売るなら</span><b>${yen(bb.price)}</b><span class="foot">${esc(bb.shop)}</span>${bb.url?`<a href="${bb.url}" target="_blank" rel="noopener"${bb.copy?` data-copy="${esc(bb.copy)}"`:""}>${bb.btn} ›</a>`:""}</div>`:""}
     </div>
     <div class="tcgpp">
