@@ -1513,7 +1513,7 @@ function tvChart(cv,o){
   const setRange=days=>{if(!days||days>=9999||pts.length<3){ch.timeScale().fitContent();return}const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
     if(from<=pts[0].time){ch.timeScale().fitContent();return}ch.timeScale().setVisibleRange({from,to:last.time})};
   // ナビゲーター（全期間の小さなグラフと、表示範囲の枠）
-  const mi=LW.createChart(nv,Object.assign({},base,{grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
+  const mi=LW.createChart(nv,Object.assign({},base,{layout:Object.assign({},base.layout,{attributionLogo:false}),grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
     crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false}));
   const ms=mi.addAreaSeries({lineColor:"#9ca3af",topColor:"rgba(156,163,175,.28)",bottomColor:"rgba(156,163,175,.03)",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   ms.setData(pts);mi.timeScale().fitContent();
@@ -1936,6 +1936,10 @@ function renderCardV2(uid,free){
   if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});
     const ds=[...m.keys()].sort();if(ds.length){const cut=new Date(Date.now()-DET.range*864e5).toISOString().slice(0,10);const use=ds.filter(d=>DET.range>=9999||d>=cut);snkSer={lab:use.map(d=>d.slice(2).replace(/-/g,"/")),val:use.map(d=>m.get(d))}}}
   if(c.ki>=0&&(nd>=2||snkSer)&&document.getElementById("pc")){
+    const col0={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#16a34a",stF={cm:"cs",ua:"ka",ub:"kb",uc:"kc",cp:"kp"}[DET.f];
+    let tvd,tvv;if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});tvd=[...mm.keys()].sort();tvv=tvd.map(d=>mm.get(d))}else{tvd=DATES;tvv=series(c,DET.f)}
+    const tv=tvChart(document.getElementById("pc"),{dates:tvd,values:tvv,color:col0,range:DET.range,vol:!free&&stF&&tvd===DATES?series(c,stF):null,volLabel:"在庫"});
+    if(tv){charts.push(tv);return}
     const n=Math.min(DET.range,nd),lab=snkSer?snkSer.lab:DATES.slice(-n).map(d=>d.slice(5).replace("-","/"));
     const col={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#ff5c8a";
     const stockF={cm:"cs",ua:"ka",ub:"kb",uc:"kc",cp:"kp"}[DET.f];
