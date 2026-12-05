@@ -29,7 +29,7 @@
  }catch(e){}})();
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:light;
@@ -739,6 +739,32 @@ html.vt-f::view-transition-new(root){animation-name:vtIn}
 html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s}
 @media(min-width:761px){html.vt-r::view-transition-new(root){animation-name:vtIn}html.vt-r::view-transition-old(root),html.vt-l::view-transition-old(root){animation-name:vtOut;animation-duration:.2s}html.vt-l::view-transition-new(root){animation-name:vtIn}}
 @media(max-width:760px){@keyframes pgR{from{opacity:.3;transform:translate3d(60%,0,0)}to{opacity:1;transform:none}}@keyframes pgL{from{opacity:.3;transform:translate3d(-40%,0,0)}to{opacity:1;transform:none}}}
+
+/* ===== 相場チャート（TradingView風） ===== */
+.tvw{position:relative}
+.tvlg{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 4px 8px;font-variant-numeric:tabular-nums;min-height:26px}
+.tvlg .tvd{font-size:12px;color:var(--sub)}.tvlg .tvv{font-size:18px;font-weight:900}.tvlg .tvc{font-size:12px;font-weight:700;color:var(--sub)}
+.tvlg .tvc.up{color:var(--up)}.tvlg .tvc.down{color:var(--down)}
+.tvm{height:320px;position:relative}
+.tvnav{position:relative;height:42px;margin-top:8px;border-radius:8px;background:#f5f6f9;border:1px solid var(--line);overflow:hidden;touch-action:none;cursor:pointer}
+.tvn{position:absolute;inset:0}
+.tvwin{position:absolute;top:0;bottom:0;left:0;width:100%;background:rgba(22,163,74,.12);border-left:2px solid #16a34a;border-right:2px solid #16a34a;cursor:grab}
+.tvwin .h{position:absolute;top:50%;width:14px;height:24px;margin-top:-12px;border-radius:5px;background:#fff;border:1px solid #16a34a;box-shadow:0 1px 3px rgba(20,28,45,.2);cursor:ew-resize}
+.tvwin .h::before{content:"";position:absolute;left:4px;right:4px;top:7px;bottom:7px;border-left:1.5px solid #16a34a;border-right:1.5px solid #16a34a}
+.tvwin .h.l{left:-8px}.tvwin .h.r{right:-8px}
+@media(max-width:760px){.tvm{height:260px}.tvlg .tvv{font-size:16px}}
+.ixh{margin:6px 0 14px}
+.ixk{font-size:11px;font-weight:800;letter-spacing:.14em;color:#16a34a}
+.ixt{font-size:26px;font-weight:900;margin:4px 0 10px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.ixt small{font-size:12px;font-weight:500;color:var(--sub)}
+.ixtr{font-size:20px;font-weight:900;margin:0 0 6px}
+.ixl{color:var(--sub);font-size:13px;margin:0}
+.ixs{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 4px 14px;margin-bottom:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ixm span{display:block;font-size:12px;color:var(--sub)}.ixm b{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.ixcs{display:flex;gap:0}
+.ixc{padding:0 18px;border-left:1px solid var(--line);min-width:86px}.ixc span{display:block;font-size:12px;color:var(--sub)}.ixc b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.ixc b.up{color:var(--up)}.ixc b.down{color:var(--down)}
+.ixp .seg .btn{min-width:42px;font-weight:700}
+@media(max-width:760px){.ixtr{font-size:17px}.ixm b{font-size:32px}.ixcs{width:100%}.ixc{flex:1;padding:0 10px;min-width:0}.ixc:first-child{border-left:0;padding-left:0}.ixc b{font-size:17px}}
 </style>
 </head>
 <body>
@@ -1168,6 +1194,10 @@ function renderDetail(uid){
   if(c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});
     const ds=[...m.keys()].sort();if(ds.length){const cut=new Date(Date.now()-DET.range*864e5).toISOString().slice(0,10);const use=ds.filter(d=>DET.range>=9999||d>=cut);snkSer={lab:use.map(d=>d.slice(2).replace(/-/g,"/")),val:use.map(d=>m.get(d))}}}
   if(c.ki>=0&&(nd>=2||snkSer)&&document.getElementById("pc")){
+    const col0={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#16a34a",stF={cm:"cs",ua:"ka",ub:"kb",uc:"kc",cp:"kp"}[DET.f];
+    let tvd,tvv;if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});tvd=[...mm.keys()].sort();tvv=tvd.map(d=>mm.get(d))}else{tvd=DATES;tvv=series(c,DET.f)}
+    const tv=tvChart(document.getElementById("pc"),{dates:tvd,values:tvv,color:col0,range:DET.range,vol:!free&&stF&&tvd===DATES?series(c,stF):null,volLabel:"在庫"});
+    if(tv){charts.push(tv);return}
     const n=Math.min(DET.range,nd),lab=snkSer?snkSer.lab:DATES.slice(-n).map(d=>d.slice(5).replace("-","/"));
     const col={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#ff5c8a";
     charts.push(new Chart(document.getElementById("pc"),{type:"line",data:{labels:lab,datasets:[{data:snkSer?snkSer.val:series(c,DET.f).slice(-n),borderColor:col,backgroundColor:col+"22",fill:true,borderWidth:2,pointRadius:(snkSer?snkSer.val.length:n)<=31?2:0,tension:.25,spanGaps:true}]},
@@ -1207,9 +1237,17 @@ function renderIndex(){
   const agoD=days=>{if(!n)return null;const t=new Date(dd[n-1]);t.setDate(t.getDate()-days);const ts=t.toISOString().slice(0,10);let r=null;for(let i=0;i<n;i++){if(dd[i]<=ts)r=v[i];else break}return r};
   const st=(k,d)=>{const o=agoD(d);if(n<2||o==null)return `<div class="stat"><div class="k">${k}</div><div class="v flat">—</div></div>`;const df=last-o,p=df/o*100;return `<div class="stat"><div class="k">${k}</div><div class="v ${df>=0?"up":"down"}">${df>=0?"+":""}${yen(Math.round(df))}</div><div class="foot">${p>=0?"+":""}${p.toFixed(1)}%</div></div>`};
   const since=S.nh?dd[0].slice(0,7).replace("-","年")+"月":"";
-  app.innerHTML=`${statusNote()}<h1 class="pt">ワンピカ指数チャート</h1><p class="lead">販売価格が高い上位100枚の平均価格を、市場全体の動きを表す指数として毎日記録しています${since?`（${since}から掲載）`:""}</p>
-  ${n?`<div class="stats"><div class="stat"><div class="k">最新値（${dd[n-1]}）</div><div class="v">${yen(Math.round(last))}</div></div>${st("前日比",1)}${st("月間変動",30)}${st("年間変動",365)}</div>
-  <div class="panel"><div class="ctabs"><span class="seg">${[[7,"7日"],[30,"1ヶ月"],[90,"3ヶ月"],[180,"6ヶ月"],[365,"1年"],[1095,"3年"],[9999,"全期間"]].map(([d,l])=>`<button class="btn ${IXR===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
+  const pc=d=>{const o=agoD(d);return n<2||o==null||!o?null:(last-o)/o*100};
+  const p1=pc(1),p30=pc(30),p365=pc(365)??pc(9999);
+  const trend=(()=>{if(p30==null)return "";const L=p365,S=p30,flat=Math.abs(S)<2;
+    if(L==null)return flat?"直近30日は横ばい。":S>0?"直近30日は上昇。":"直近30日は下落。";
+    if(L>=0)return flat?"長期では上昇、直近30日は横ばい。":S>0?"長期・短期ともに上昇トレンド。":"長期では上昇、直近30日は調整局面。";
+    return flat?"長期では下落、直近30日は横ばい。":S>0?"長期では下落、直近30日は反発の動き。":"長期・短期ともに下落傾向。"})();
+  const pcs=(k,p)=>`<div class="ixc"><span>${k}</span><b class="${p==null?"":p>0?"up":p<0?"down":""}">${p==null?"—":(p>0?"+":"")+p.toFixed(1)+"%"}</b></div>`;
+  app.innerHTML=`${statusNote()}<div class="ixh"><div class="ixk">MARKET INDEX</div><h1 class="ixt">ワンピカ指数チャート${n?`<small>最終更新 ${dd[n-1]}</small>`:""}</h1>
+  ${trend?`<p class="ixtr">${trend}</p>`:""}<p class="ixl">販売価格が高い上位100枚の平均価格を、市場全体の動きを表す指数として毎日記録しています${since?`（${since}から掲載）`:""}。</p></div>
+  ${n?`<div class="ixs"><div class="ixm"><span>最新指数</span><b>${yen(Math.round(last))}</b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
+  <div class="panel ixp"><div class="ctabs"><span class="seg">${[[7,"7D"],[30,"1M"],[90,"3M"],[180,"6M"],[365,"1Y"],[730,"2Y"],[9999,"Max"]].map(([d,l])=>`<button class="btn ${IXR===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
   ${n>=2?`<div class="chartwrap"><canvas id="ic"></canvas></div>`:`<div class="empty">指数チャートは2日分以上のデータがたまると表示されます</div>`}
   ${S.nh?`<p class="foot" style="margin:10px 4px 0">${esc(DATES[0]||"")}より前は、スニーカーダンクの取引相場（状態A）から同じ方法（その時点の高額上位100枚の平均）で算出し、カードラッシュの販売価格の水準に換算した参考値です。</p>`:""}</div>
   <h3 class="sh">指数の算出対象カード（${IDX.members.length}枚）</h3>
@@ -1217,6 +1255,7 @@ function renderIndex(){
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;renderIndex()});
   bindCards(app);
+  if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR});if(tv){charts.push(tv);return}}
   if(n>=2){const t=new Date(dd[n-1]);t.setDate(t.getDate()-IXR);const ts=IXR>=9999?"0":t.toISOString().slice(0,10);let k0=dd.findIndex(x=>x>=ts);if(k0<0)k0=0;
     const L=dd.slice(k0),V=v.slice(k0),long=(dd[n-1]>"")&&IXR>180;
     charts.push(new Chart(document.getElementById("ic"),{type:"line",data:{labels:L.map(d=>long?d.slice(2,7).replace("-","/"):d.slice(5).replace("-","/")),datasets:[{data:V,borderColor:"#16a34a",backgroundColor:"#16a34a22",fill:true,borderWidth:2,pointRadius:L.length<=31?2:0,tension:.25}]},
@@ -1435,11 +1474,69 @@ function renderBoxDetail(key){
   bindCards(app);if(!FLEAI)loadFleaItems().then(()=>{if(location.hash==="#bx-"+key)renderBoxDetail(key)});
   app.querySelectorAll("[data-f]").forEach(e=>e.onclick=()=>{BXD.f=+e.dataset.f;renderBoxDetail(key)});
   app.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>{BXD.range=+e.dataset.r;renderBoxDetail(key)});
-  if(nd>=2){const n=Math.min(BXD.range,nd),col={0:"#16a34a",3:"#7c5cff",6:"#1d9bd8",1:"#0d9488",20:"#b7791f",21:"#ef7d2f"}[BXD.f],isS=BXD.f===1;
+  if(nd>=2){const isS0=BXD.f===1,tv=tvChart(document.getElementById("bc"),{dates:DATES,values:bxSer(b,BXD.f),color:{0:"#16a34a",3:"#7c5cff",6:"#1d9bd8",1:"#0d9488",20:"#b7791f",21:"#ef7d2f"}[BXD.f]||"#16a34a",range:BXD.range,fmt:isS0?(v=>Math.round(v)+"個"):undefined});if(tv)charts.push(tv);else{const n=Math.min(BXD.range,nd),col={0:"#16a34a",3:"#7c5cff",6:"#1d9bd8",1:"#0d9488",20:"#b7791f",21:"#ef7d2f"}[BXD.f],isS=BXD.f===1;
     charts.push(new Chart(document.getElementById("bc"),{type:"line",data:{labels:DATES.slice(-n).map(d=>d.slice(5).replace("-","/")),datasets:[{data:bxSer(b,BXD.f).slice(-n),borderColor:col,backgroundColor:col+"22",fill:true,borderWidth:2,pointRadius:n<=31?2:0,tension:.25,spanGaps:true}]},
       options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>isS?x.raw+"個":yen(x.raw)}}},
-      scales:{y:{ticks:{callback:v=>isS?v:v>=10000?(v/10000)+"万":v.toLocaleString()},grid:{color:"rgba(20,28,45,.08)"}},x:{grid:{display:false},ticks:{maxTicksLimit:8}}}}}));}
+      scales:{y:{ticks:{callback:v=>isS?v:v>=10000?(v/10000)+"万":v.toLocaleString()},grid:{color:"rgba(20,28,45,.08)"}},x:{grid:{display:false},ticks:{maxTicksLimit:8}}}}}));}}
 }
+
+
+// ================= TradingView風チャート（lightweight-charts）。読み込めない環境では従来のグラフ =================
+function tvChart(cv,o){
+  const LW=window.LightweightCharts;if(!LW||!cv)return null;
+  try{
+  const fmt=o.fmt||(v=>yen(Math.round(v)));
+  const pts=[],seen=new Set();o.dates.forEach((d,i)=>{const v=o.values[i];if(v==null||isNaN(v)||seen.has(d))return;seen.add(d);pts.push({time:d,value:+v})});
+  pts.sort((a,b)=>a.time<b.time?-1:1);if(pts.length<2)return null;
+  const wrap=cv.parentElement;wrap.classList.add("tvw");wrap.style.height="auto";
+  wrap.innerHTML=`<div class="tvlg"><span class="tvd"></span><b class="tvv"></b><span class="tvc"></span></div><div class="tvm"></div><div class="tvnav"><div class="tvn"></div><div class="tvwin"><i class="h l"></i><i class="h r"></i></div></div>`;
+  const m=wrap.querySelector(".tvm"),nv=wrap.querySelector(".tvn"),win=wrap.querySelector(".tvwin"),nav=wrap.querySelector(".tvnav");
+  const col=o.color||"#16a34a",hx=a=>{const n=Math.round(a*255).toString(16).padStart(2,"0");return col.length===7?col+n:col};
+  const base={autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#6b7280",fontSize:11,fontFamily:'system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif'},
+    localization:{locale:"ja-JP",priceFormatter:fmt,dateFormat:"yyyy/MM/dd"}};
+  const ch=LW.createChart(m,Object.assign({},base,{grid:{vertLines:{color:"rgba(20,28,45,.04)"},horzLines:{color:"rgba(20,28,45,.07)"}},
+    rightPriceScale:{borderVisible:false,scaleMargins:{top:.1,bottom:o.vol?.24:.06}},
+    timeScale:{borderVisible:false,rightOffset:2,fixLeftEdge:true,fixRightEdge:true,lockVisibleTimeRangeOnResize:true,tickMarkFormatter:(t)=>{const s=typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");return s.slice(5,7)==="01"&&s.slice(8)==="01"?s.slice(0,4)+"年":(+s.slice(5,7))+"/"+(+s.slice(8))}},
+    crosshair:{mode:LW.CrosshairMode.Magnet,vertLine:{color:"rgba(20,28,45,.35)",labelBackgroundColor:"#1c1f2a"},horzLine:{color:"rgba(20,28,45,.25)",labelBackgroundColor:"#1c1f2a"}},
+    handleScale:{axisPressedMouseMove:{time:true,price:false},mouseWheel:false,pinch:true},handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false}}));
+  const s=ch.addAreaSeries({lineColor:col,topColor:hx(.32),bottomColor:hx(.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:col,priceFormat:{type:"custom",formatter:fmt,minMove:1}});
+  s.setData(pts);
+  let vm=null;
+  if(o.vol){const T=new Set(pts.map(p=>p.time)),vd=[];o.dates.forEach((d,i)=>{const v=o.vol[i];if(v!=null&&T.has(d))vd.push({time:d,value:+v,color:"rgba(29,155,216,.28)"})});
+    if(vd.length){const h=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:.8,bottom:0}});h.setData(vd.sort((a,b)=>a.time<b.time?-1:1));vm=new Map(vd.map(x=>[x.time,x.value]))}}
+  const lg=wrap.querySelector(".tvlg"),last=pts[pts.length-1];
+  const show=p=>{const i=pts.indexOf(p),prev=i>0?pts[i-1]:null;lg.querySelector(".tvd").textContent=p.time.replace(/-/g,"/");lg.querySelector(".tvv").textContent=fmt(p.value);
+    const c=lg.querySelector(".tvc");if(prev){const d=p.value-prev.value,pc=prev.value?d/prev.value*100:0;c.textContent=(d>=0?"+":"")+pc.toFixed(1)+"%"+(vm&&vm.has(p.time)?"　"+(o.volLabel||"在庫")+" "+vm.get(p.time):"");c.className="tvc "+(d>0?"up":d<0?"down":"")}else c.textContent=""};
+  const byT=new Map(pts.map(p=>[p.time,p]));show(last);
+  ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time){show(last);return}const t=typeof pr.time==="string"?pr.time:pr.time.year+"-"+String(pr.time.month).padStart(2,"0")+"-"+String(pr.time.day).padStart(2,"0");const p=byT.get(t);if(p)show(p)});
+  // 期間
+  const setRange=days=>{if(!days||days>=9999||pts.length<3){ch.timeScale().fitContent();return}const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
+    if(from<=pts[0].time){ch.timeScale().fitContent();return}ch.timeScale().setVisibleRange({from,to:last.time})};
+  // ナビゲーター（全期間の小さなグラフと、表示範囲の枠）
+  const mi=LW.createChart(nv,Object.assign({},base,{grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
+    crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false}));
+  const ms=mi.addAreaSeries({lineColor:"#9ca3af",topColor:"rgba(156,163,175,.28)",bottomColor:"rgba(156,163,175,.03)",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  ms.setData(pts);mi.timeScale().fitContent();
+  const place=()=>{const r=ch.timeScale().getVisibleLogicalRange();if(!r)return;const W=nv.clientWidth,mts=mi.timeScale();
+    let a=mts.logicalToCoordinate(Math.max(0,r.from)),b=mts.logicalToCoordinate(Math.min(pts.length-1,r.to));if(a==null||b==null)return;a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
+    win.style.left=a+"px";win.style.width=(b-a)+"px"};
+  ch.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(place));
+  let drag=null;
+  const lgAt=x=>mi.timeScale().coordinateToLogical(Math.max(0,Math.min(nv.clientWidth,x)));
+  nav.addEventListener("pointerdown",e=>{const R=nav.getBoundingClientRect(),x=e.clientX-R.left,r=ch.timeScale().getVisibleLogicalRange();if(!r)return;
+    const mode=e.target.classList.contains("l")?"l":e.target.classList.contains("r")?"r":e.target===win?"m":"j";
+    if(mode==="j"){const w=r.to-r.from,c=lgAt(x);ch.timeScale().setVisibleLogicalRange({from:c-w/2,to:c+w/2});return}
+    drag={mode,x0:x,r0:{from:r.from,to:r.to}};nav.setPointerCapture(e.pointerId);e.preventDefault()});
+  nav.addEventListener("pointermove",e=>{if(!drag)return;const R=nav.getBoundingClientRect(),x=e.clientX-R.left,dl=lgAt(x)-lgAt(drag.x0),r=drag.r0;
+    if(drag.mode==="m")ch.timeScale().setVisibleLogicalRange({from:r.from+dl,to:r.to+dl});
+    else if(drag.mode==="l")ch.timeScale().setVisibleLogicalRange({from:Math.min(r.from+dl,r.to-2),to:r.to});
+    else ch.timeScale().setVisibleLogicalRange({from:r.from,to:Math.max(r.to+dl,r.from+2)})});
+  const end=()=>{drag=null};nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
+  setRange(o.range);setTimeout(place,60);
+  return {destroy(){try{ch.remove();mi.remove()}catch(e){}},setRange};
+  }catch(e){console.warn("tvChart",e);return null}
+}
+const yenAx=v=>v>=10000?(Math.round(v/100)/100).toLocaleString()+"万":Math.round(v).toLocaleString()+"円";
 
 // ================= ルーティング =================
 if(window.Chart){Chart.defaults.color="#6b7280";Chart.defaults.borderColor="rgba(20,28,45,.08)";}
@@ -1734,6 +1831,7 @@ renderBoxDetail=function(key){
     return `<h3 class="sh">フリマで売れた出品${FLEAI.date?`<span class="foot">（${esc(FLEAI.date)} 時点・売り切れ）</span>`:""}</h3><div class="panel flp">${col("y","Yahoo!フリマ")}${col("m","メルカリ")}</div>`})()}
   ${upsell("日ごとの相場の表は有料プランで見られます")}`;
   bindUpsell();if(!FLEAI)loadFleaItems().then(()=>{if(location.hash==="#bx-"+key)renderBoxDetail(key)});
+  if(nd>=2){const tv=tvChart(document.getElementById("bc"),{dates:DATES,values:bxSer(b,0),color:"#16a34a",range:9999});if(tv){charts.push(tv);return}}
   if(nd>=2){const a=bxSer(b,0);charts.push(new Chart(document.getElementById("bc"),{type:"line",data:{labels:DATES.map(d=>d.slice(5).replace("-","/")),datasets:[{data:a,borderColor:"#f08a24",backgroundColor:"#f08a2422",fill:true,borderWidth:2,pointRadius:2,tension:.25,spanGaps:true}]},
     options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>yen(x.raw)}}},scales:{y:{ticks:{callback:v=>v>=10000?(v/10000)+"万":v.toLocaleString()},grid:{color:"rgba(20,28,45,.08)"}},x:{grid:{display:false}}}}}));}
 };
