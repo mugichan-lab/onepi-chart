@@ -768,6 +768,17 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .ixc b.up{color:var(--up)}.ixc b.down{color:var(--down)}
 .ixp .seg .btn{min-width:42px;font-weight:700}
 @media(max-width:760px){.ixtr{font-size:17px}.ixm b{font-size:32px}.ixcs{width:100%}.ixc{flex:1;padding:0 10px;min-width:0}.ixc:first-child{border-left:0;padding-left:0}.ixc b{font-size:17px}}
+
+/* ===== 期間ボタン：上のメニューと同じく、選択の背景が滑って移動 ===== */
+.seg.pl{position:relative;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:#f1f3f6!important;border:1px solid var(--line)}
+.seg.pl .btn,.sthd .seg.pl .btn{position:relative;z-index:1;border:0!important;margin:0!important;background:transparent!important;border-radius:999px!important;box-shadow:none!important;color:var(--sub);font-weight:700;padding:6px 13px;animation:none!important}
+.seg.pl .btn.on,.sthd .seg.pl .btn.on{color:#fff!important;background:transparent!important}
+.seg.pl .btn:not(.on):hover{color:var(--ink)}
+.seg .spill{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:999px;background:var(--cta);box-shadow:0 4px 14px rgba(22,163,74,.4);pointer-events:none}
+.seg .spill,.lite .seg .spill{transition:transform .55s cubic-bezier(.34,1.56,.64,1),width .55s cubic-bezier(.34,1.56,.64,1),opacity .2s!important}
+.seg .spill.noanim,.lite .seg .spill.noanim{transition:none!important}
+.seg.pl .btn,.lite .seg.pl .btn{transition:color .3s ease!important}
+@media(max-width:760px){.seg.pl .btn{padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -1485,9 +1496,20 @@ function renderBoxDetail(key){
 
 
 // ================= TradingView風チャート（lightweight-charts）。読み込めない環境では従来のグラフ =================
+
+// 期間ボタン（7D/1M…）にも、上のメニューと同じ「滑って動く」選択の背景を付ける
+function segPill(seg,anim){if(!seg)return;const on=seg.querySelector(".btn.on");let p=seg.querySelector(":scope>.spill");
+  if(!p){p=document.createElement("span");p.className="spill";seg.prepend(p);seg.classList.add("pl");anim=false}
+  if(!on){p.style.opacity="0";return}
+  if(!anim)p.classList.add("noanim");
+  p.style.opacity="1";p.style.width=on.offsetWidth+"px";p.style.transform=`translateX(${on.offsetLeft}px)`;
+  if(!anim){void p.offsetWidth;requestAnimationFrame(()=>p.classList.remove("noanim"))}}
+const segPills=()=>document.querySelectorAll("#app .seg").forEach(g=>{if(g.querySelector("[data-r]"))segPill(g,false)});
 let TVCUR=null;
+{let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;document.querySelectorAll("#app .seg:not(.pl)").forEach(g=>{if(g.querySelector("[data-r]"))segPill(g,false)})})}).observe(document.getElementById("app")||document.body,{childList:true,subtree:true})}
+window.addEventListener("resize",()=>document.querySelectorAll("#app .seg.pl").forEach(g=>segPill(g,false)));
 // 期間ボタン：グラフがあれば描き直さず、表示範囲をなめらかに動かす
-function tvRange(btn,days,fallback){if(TVCUR&&TVCUR.alive&&document.body.contains(btn)){const g=btn.closest(".seg,.ctabs,.sthd")||btn.parentElement;g.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===btn));TVCUR.setRange(days,true)}else fallback()}
+function tvRange(btn,days,fallback){if(TVCUR&&TVCUR.alive&&document.body.contains(btn)){const g=btn.closest(".seg,.ctabs,.sthd")||btn.parentElement;g.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===btn));segPill(btn.closest(".seg"),true);TVCUR.setRange(days,true)}else fallback()}
 function tvChart(cv,o){
   const LW=window.LightweightCharts;if(!LW||!cv)return null;
   try{
@@ -2077,10 +2099,10 @@ renderHome=renderHome2;
     if(changed&&!reduce&&document.startViewTransition&&!window.__vtBusy){
       const de=document.documentElement;de.classList.remove("vt-r","vt-l","vt-f");de.classList.add("vt-"+dir);window.__vtBusy=1;
       const args=arguments,self=this;
-      try{const vt=document.startViewTransition(()=>{orig.apply(self,args);window.scrollTo(0,0)});
+      try{const vt=document.startViewTransition(()=>{orig.apply(self,args);window.scrollTo(0,0);segPills()});
         vt.finished.finally(()=>{window.__vtBusy=0;de.classList.remove("vt-r","vt-l","vt-f")});return;}catch(e){window.__vtBusy=0}
     }
-    orig.apply(this,arguments);
+    orig.apply(this,arguments);requestAnimationFrame(segPills);
     if(!changed)return;
     const a=document.getElementById("app");if(!a)return;
     a.classList.remove("pg-r","pg-l","pg-f");void a.offsetWidth;a.classList.add("pg-"+dir);
