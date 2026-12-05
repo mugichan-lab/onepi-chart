@@ -1520,11 +1520,11 @@ function tvChart(cv,o){
   const ms=mi.addAreaSeries({lineColor:"#9ca3af",topColor:"rgba(156,163,175,.28)",bottomColor:"rgba(156,163,175,.03)",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   ms.setData(pts);mi.timeScale().fitContent();
   const place=()=>{const r=ch.timeScale().getVisibleLogicalRange();if(!r)return;const W=nv.clientWidth,mts=mi.timeScale();
-    let a=mts.logicalToCoordinate(Math.max(0,r.from)),b=mts.logicalToCoordinate(Math.min(pts.length-1,r.to));if(a==null||b==null)return;a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
+    const X=l=>(Math.max(-.5,Math.min(pts.length-.5,l))+.5)/pts.length*W;let a=X(r.from),b=X(r.to);a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
     win.style.left=a+"px";win.style.width=(b-a)+"px"};
   ch.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(place));
   let drag=null;
-  const lgAt=x=>mi.timeScale().coordinateToLogical(Math.max(0,Math.min(nv.clientWidth,x)));
+  const lgAt=x=>Math.max(0,Math.min(nv.clientWidth,x))/Math.max(1,nv.clientWidth)*pts.length-.5;
   nav.addEventListener("pointerdown",e=>{const R=nav.getBoundingClientRect(),x=e.clientX-R.left,r=ch.timeScale().getVisibleLogicalRange();if(!r)return;
     const mode=e.target.classList.contains("l")?"l":e.target.classList.contains("r")?"r":e.target===win?"m":"j";
     if(mode==="j"){const w=r.to-r.from,c=lgAt(x);ch.timeScale().setVisibleLogicalRange({from:c-w/2,to:c+w/2});return}
@@ -1534,7 +1534,9 @@ function tvChart(cv,o){
     else if(drag.mode==="l")ch.timeScale().setVisibleLogicalRange({from:Math.min(r.from+dl,r.to-2),to:r.to});
     else ch.timeScale().setVisibleLogicalRange({from:r.from,to:Math.max(r.to+dl,r.from+2)})});
   const end=()=>{drag=null};nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
-  const refit=()=>{try{mi.timeScale().fitContent()}catch(e){}requestAnimationFrame(place)};
+  const N=pts.length;
+  const refit=()=>{try{mi.timeScale().setVisibleLogicalRange({from:-.5,to:N-.5})}catch(e){}requestAnimationFrame(place)};
+  wrap._dbg={ch,mi};
   if(window.ResizeObserver){const ro=new ResizeObserver(refit);ro.observe(nv);wrap._ro=ro}
   setRange(o.range);setTimeout(refit,60);setTimeout(refit,400);
   return {destroy(){try{wrap._ro&&wrap._ro.disconnect();ch.remove();mi.remove()}catch(e){}},setRange};
