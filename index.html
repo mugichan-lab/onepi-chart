@@ -1189,7 +1189,7 @@ function renderDetail(uid){
   app.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copy);toast("コピーしました。メルカードの買取表の検索欄に貼り付けてください")}catch(e){toast("コピーできませんでした")}});
   document.getElementById("dc").onclick=()=>{let s=LS.get("opc-cmp",[]);if(!s.includes(uid)){s=[...s,uid].slice(-3);LS.set("opc-cmp",s)}location.hash="compare"};
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{DET.f=b.dataset.f;renderDetail(uid)});
-  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;renderDetail(uid)});
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;tvRange(b,DET.range,()=>renderDetail(uid))});
   if(c.ki>=0&&!FSH[String(c.id).split("-")[0].toUpperCase()])loadFleaCards(c).then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});
   if(c.ki>=0&&DET.f==="sa"&&!SNKH){loadSnkHist().then(()=>{if(location.hash==="#card-"+uid)renderDetail(uid)});}
   // スニダン(状態A)は過去の取引相場（日次）とこのサイトの記録をつなげて表示
@@ -1256,7 +1256,7 @@ function renderIndex(){
   <h3 class="sh">指数の算出対象カード（${IDX.members.length}枚）</h3>
   <div class="rel">${IDX.members.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
-  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;renderIndex()});
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;tvRange(b,IXR,renderIndex)});
   bindCards(app);
   if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR});if(tv){charts.push(tv);return}}
   if(n>=2){const t=new Date(dd[n-1]);t.setDate(t.getDate()-IXR);const ts=IXR>=9999?"0":t.toISOString().slice(0,10);let k0=dd.findIndex(x=>x>=ts);if(k0<0)k0=0;
@@ -1476,7 +1476,7 @@ function renderBoxDetail(key){
   ${rel.length?`<h3 class="sh">同じ種類のBOX</h3><div class="rel">${rel.map(x=>`<a href="#bx-${x.key}">${bxThumb(x,"sm")}<span>${esc(x.name)}<b>${yen(bxPrice(x))}</b></span></a>`).join("")}</div>`:""}`;
   bindCards(app);if(!FLEAI)loadFleaItems().then(()=>{if(location.hash==="#bx-"+key)renderBoxDetail(key)});
   app.querySelectorAll("[data-f]").forEach(e=>e.onclick=()=>{BXD.f=+e.dataset.f;renderBoxDetail(key)});
-  app.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>{BXD.range=+e.dataset.r;renderBoxDetail(key)});
+  app.querySelectorAll("[data-r]").forEach(e=>e.onclick=()=>{BXD.range=+e.dataset.r;tvRange(e,BXD.range,()=>renderBoxDetail(key))});
   if(nd>=2){const isS0=BXD.f===1,tv=tvChart(document.getElementById("bc"),{dates:DATES,values:bxSer(b,BXD.f),color:{0:"#16a34a",3:"#7c5cff",6:"#1d9bd8",1:"#0d9488",20:"#b7791f",21:"#ef7d2f"}[BXD.f]||"#16a34a",range:BXD.range,fmt:isS0?(v=>Math.round(v)+"個"):undefined});if(tv)charts.push(tv);else{const n=Math.min(BXD.range,nd),col={0:"#16a34a",3:"#7c5cff",6:"#1d9bd8",1:"#0d9488",20:"#b7791f",21:"#ef7d2f"}[BXD.f],isS=BXD.f===1;
     charts.push(new Chart(document.getElementById("bc"),{type:"line",data:{labels:DATES.slice(-n).map(d=>d.slice(5).replace("-","/")),datasets:[{data:bxSer(b,BXD.f).slice(-n),borderColor:col,backgroundColor:col+"22",fill:true,borderWidth:2,pointRadius:n<=31?2:0,tension:.25,spanGaps:true}]},
       options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>isS?x.raw+"個":yen(x.raw)}}},
@@ -1485,6 +1485,9 @@ function renderBoxDetail(key){
 
 
 // ================= TradingView風チャート（lightweight-charts）。読み込めない環境では従来のグラフ =================
+let TVCUR=null;
+// 期間ボタン：グラフがあれば描き直さず、表示範囲をなめらかに動かす
+function tvRange(btn,days,fallback){if(TVCUR&&TVCUR.alive&&document.body.contains(btn)){const g=btn.closest(".seg,.ctabs,.sthd")||btn.parentElement;g.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x===btn));TVCUR.setRange(days,true)}else fallback()}
 function tvChart(cv,o){
   const LW=window.LightweightCharts;if(!LW||!cv)return null;
   try{
@@ -1513,8 +1516,15 @@ function tvChart(cv,o){
   const byT=new Map(pts.map(p=>[p.time,p]));show(last);
   ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time){show(last);return}const t=typeof pr.time==="string"?pr.time:pr.time.year+"-"+String(pr.time.month).padStart(2,"0")+"-"+String(pr.time.day).padStart(2,"0");const p=byT.get(t);if(p)show(p)});
   // 期間
-  const setRange=days=>{if(!days||days>=9999||pts.length<3){ch.timeScale().fitContent();return}const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
-    if(from<=pts[0].time){ch.timeScale().fitContent();return}ch.timeScale().setVisibleRange({from,to:last.time})};
+  let anim=0;
+  const target=days=>{const N=pts.length;if(!days||days>=9999)return {from:-.5,to:N-.5};const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
+    let i=pts.findIndex(p=>p.time>=from);if(i<0)i=0;return {from:i-.5,to:N-.5}};
+  const setRange=(days,smooth)=>{const T=target(days),ts=ch.timeScale();cancelAnimationFrame(anim);
+    const r0=ts.getVisibleLogicalRange();
+    if(!smooth||!r0||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){ts.setVisibleLogicalRange(T);return}
+    const t0=performance.now(),D=480,ease=x=>1-Math.pow(1-x,3);
+    const step=now=>{const k=Math.min(1,(now-t0)/D),e=ease(k);ts.setVisibleLogicalRange({from:r0.from+(T.from-r0.from)*e,to:r0.to+(T.to-r0.to)*e});if(k<1)anim=requestAnimationFrame(step)};
+    anim=requestAnimationFrame(step)};
   // ナビゲーター（全期間の小さなグラフと、表示範囲の枠）
   const mi=LW.createChart(nv,Object.assign({},base,{layout:Object.assign({},base.layout,{attributionLogo:false}),grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
     crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false}));
@@ -1540,7 +1550,7 @@ function tvChart(cv,o){
   wrap._dbg={ch,mi};
   if(window.ResizeObserver){const ro=new ResizeObserver(refit);ro.observe(nv);wrap._ro=ro}
   setRange(o.range);setTimeout(refit,60);setTimeout(refit,400);
-  return {destroy(){try{wrap._ro&&wrap._ro.disconnect();ch.remove();mi.remove()}catch(e){}},setRange};
+  const api={alive:true,setRange,destroy(){api.alive=false;cancelAnimationFrame(anim);try{wrap._ro&&wrap._ro.disconnect();ch.remove();mi.remove()}catch(e){}}};TVCUR=api;return api;
   }catch(e){console.warn("tvChart",e);return null}
 }
 const yenAx=v=>v>=10000?(Math.round(v/100)/100).toLocaleString()+"万":Math.round(v).toLocaleString()+"円";
@@ -1811,7 +1821,7 @@ renderDetail=function(uid){
   ${rel.length?`<h3 class="sh">関連カード</h3><div class="rel">${rel.map(x=>`<a href="#card-${x.uid}">${thumb(x,"sm")}<span>${esc(x.name)}<b>${yen(price(x))}</b></span></a>`).join("")}</div>`:""}`;
   bindUpsell();
   document.getElementById("dc").onclick=()=>{let s=LS.get("opc-cmp",[]);if(!s.includes(uid)){s=[...s,uid].slice(-3);LS.set("opc-cmp",s)}location.hash="compare"};
-  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;renderDetail(uid)});
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;tvRange(b,DET.range,()=>renderDetail(uid))});
   if(c.ki>=0&&nd>=2&&document.getElementById("pc")){const n=Math.min(DET.range,nd);
     charts.push(new Chart(document.getElementById("pc"),{type:"line",data:{labels:DATES.slice(-n).map(d=>d.slice(5).replace("-","/")),datasets:[{data:series(c,"cm").slice(-n),borderColor:"#16a34a",backgroundColor:"#16a34a22",fill:true,borderWidth:2,pointRadius:n<=31?2:0,tension:.25,spanGaps:true}]},
       options:{maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>yen(x.raw)}}},scales:{y:{ticks:{callback:v=>v>=10000?(v/10000)+"万":v.toLocaleString()},grid:{color:"rgba(20,28,45,.08)"}},x:{grid:{display:false},ticks:{maxTicksLimit:8}}}}}));}
@@ -1928,7 +1938,7 @@ function renderCardV2(uid,free){
   if(free)bindUpsell();
   const pk=app.querySelector("[data-pack]");if(pk)pk.onclick=e=>{e.preventDefault();LIST.pack=pk.dataset.pack;location.hash="cards"};
   document.getElementById("dc").onclick=()=>{let s=LS.get("opc-cmp",[]);if(!s.includes(uid)){s=[...s,uid].slice(-3);LS.set("opc-cmp",s)}location.hash="compare"};
-  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;renderDetail(uid)});
+  app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{DET.range=+b.dataset.r;tvRange(b,DET.range,()=>renderDetail(uid))});
   app.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{DET.f=b.dataset.f;renderDetail(uid)});
   const ls=app.querySelector(".stls");
   if(ls){const sel=ls.querySelector("#sts");sel.value=STL.sort;sel.onchange=()=>{STL.sort=sel.value;stTiles(c,ls)};
