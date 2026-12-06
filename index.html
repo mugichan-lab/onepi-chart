@@ -840,7 +840,7 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .tvmul .tvnav{margin:0 16px 10px}
 .tvm{position:relative}
 .tvpills{position:absolute;inset:0;pointer-events:none;z-index:3}
-.tvpill{position:absolute;white-space:nowrap;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:3px 8px;box-shadow:0 2px 6px rgba(20,28,45,.18)}
+.tvpill{position:absolute;left:0;top:0;will-change:transform;transition:transform .09s linear,opacity .15s;white-space:nowrap;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:3px 8px;box-shadow:0 2px 6px rgba(20,28,45,.18)}
 .tvleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--sub)}
 .tvleg span{cursor:pointer;display:inline-flex;align-items:center;gap:5px}.tvleg span::before{content:"";width:16px;height:3px;border-radius:2px;background:var(--c);box-shadow:0 0 0 0 var(--c)}
 .tvleg span.off{opacity:.4;text-decoration:line-through}
@@ -1590,7 +1590,17 @@ function tvChart(cv,o){
   if(!SL.length)return null;
   if(multi&&!SL.some(x=>x.on))SL[0].on=true;
   const prim=SL.find(x=>x.on&&x.pts.length>=2)||SL.find(x=>x.pts.length>=2)||SL[0];
-  const U=[...new Set(SL.flatMap(x=>x.pts.map(p=>p.time)))].sort();if(U.length<2)return null;
+  let U=[...new Set(SL.flatMap(x=>x.pts.map(p=>p.time)))].sort();if(U.length<2)return null;
+  // 複数系列：日付を等間隔（実際の時間どおり）に並べ、点と点を行き過ぎない曲線（単調3次補間）でつなぐ
+  const dIdx=d=>Math.round(Date.parse(d+"T00:00:00Z")/864e5),dStr=n=>new Date(n*864e5).toISOString().slice(0,10);
+  if(multi){const a=dIdx(U[0]),b=dIdx(U[U.length-1]);if(b-a<=4000){U=[];for(let k=a;k<=b;k++)U.push(dStr(k))}}
+  const mono=(P)=>{// Fritsch–Carlson
+    const n=P.length,x=P.map(p=>dIdx(p.time)),y=P.map(p=>p.value),out=new Map();if(n<2){if(n)out.set(P[0].time,y[0]);return out}
+    const dx=[],m=[],t=new Array(n);for(let i=0;i<n-1;i++){dx[i]=x[i+1]-x[i];m[i]=(y[i+1]-y[i])/dx[i]}
+    t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+    for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=0;t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}
+    for(let i=0;i<n-1;i++){const h=dx[i];for(let k=0;k<h;k++){const s=k/h,s2=s*s,s3=s2*s;out.set(dStr(x[i]+k),(2*s3-3*s2+1)*y[i]+(s3-2*s2+s)*h*t[i]+(-2*s3+3*s2)*y[i+1]+(s3-s2)*h*t[i+1])}}
+    out.set(P[n-1].time,y[n-1]);return out};
   const pts=prim.pts,last={time:U[U.length-1]};
   const wrap=cv.parentElement;wrap.classList.add("tvw");if(multi)wrap.classList.add("tvmul");wrap.style.height="auto";
   wrap.innerHTML=(multi?`<div class="tvchips">${SL.map((x,i)=>`<button type="button" class="tvchip ${x.on?"on":""}" data-i="${i}" style="--c:${x.color}">${esc(x.label)}</button>`).join("")}</div>`:`<div class="tvlg"><span class="tvd"></span><b class="tvv"></b><span class="tvc"></span></div>`)+
@@ -1614,9 +1624,12 @@ function tvChart(cv,o){
   if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)&&/^\d{4}-\d\d-\d\d$/.test(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
     if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.time,x.value]))}}
   SL.forEach(x=>{
-    x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2,lineType:0,pointMarkersVisible:true,pointMarkersRadius:3,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
+    x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2.5,lineType:0,pointMarkersVisible:false,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
       :ch.addAreaSeries({lineColor:x.color,topColor:hx(x.color,.32),bottomColor:hx(x.color,.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,priceFormat:pf});
-    x.s.setData(x.pts);x.map=new Map(x.pts.map(p=>[p.time,p.value]))});
+    x.map=new Map(x.pts.map(p=>[p.time,p.value]));
+    if(multi){x.curve=mono(x.pts);x.s.setData(U.map(d=>x.curve.has(d)?{time:d,value:x.curve.get(d)}:{time:d}));
+      x.s.setMarkers(x.pts.map(p=>({time:p.time,position:"inBar",shape:x.shape||"circle",color:x.color,size:.6})))}
+    else x.s.setData(x.pts)});
   if(multi)ch.priceScale("left").applyOptions({});
   const tstr=t=>typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");
   if(!multi){
@@ -1627,12 +1640,16 @@ function tvChart(cv,o){
     ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time){show(lp);return}const p=byT.get(tstr(pr.time));if(p)show(p)});
   }else{
     // 縦線の位置に、表示中の系列ごとの値を色付きのラベルで出す
-    ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time||!pr.point){pills.innerHTML="";return}const t=tstr(pr.time),W=m.clientWidth,H=m.clientHeight;
-      const L=[];SL.forEach(x=>{if(!x.on)return;const v=x.map.get(t);if(v==null)return;const y=x.s.priceToCoordinate(v);if(y==null)return;L.push({y,txt:x.label+": "+fmt(v),c:x.color})});
+    let raf=0,lastPr=null;const nodes=[];
+    const draw=()=>{raf=0;const pr=lastPr;if(!pr||!pr.time||!pr.point){nodes.forEach(n=>n.style.opacity="0");return}const t=tstr(pr.time),W=m.clientWidth,H=m.clientHeight;
+      const L=[];SL.forEach(x=>{if(!x.on)return;const v=x.curve?x.curve.get(t):x.map.get(t);if(v==null)return;const y=x.s.priceToCoordinate(v);if(y==null)return;L.push({y,txt:x.label+": "+fmt(Math.round(v/10)*10),c:x.color})});
       if(vm&&vm.has(t))L.push({y:H-44,txt:(o.volLabel||"売れた件数")+": "+vm.get(t),c:"#6b7280"});
       L.sort((a,b)=>a.y-b.y);for(let i=1;i<L.length;i++)if(L[i].y-L[i-1].y<24)L[i].y=L[i-1].y+24;
       const right=pr.point.x>W*.6;
-      pills.innerHTML=L.map(p=>`<span class="tvpill" style="--c:${p.c};top:${Math.max(0,Math.min(H-22,p.y-11))}px;${right?`right:${W-pr.point.x+10}px`:`left:${pr.point.x+10}px`}">${esc(p.txt)}</span>`).join("")});
+      while(nodes.length<L.length){const n=document.createElement("span");n.className="tvpill";pills.appendChild(n);nodes.push(n)}
+      nodes.forEach((n,i)=>{const p=L[i];if(!p){n.style.opacity="0";return}if(n.textContent!==p.txt)n.textContent=p.txt;n.style.setProperty("--c",p.c);n.style.opacity="1";
+        const w=n.offsetWidth,x=right?pr.point.x-10-w:pr.point.x+10,y=Math.max(0,Math.min(H-22,p.y-11));n.style.transform=`translate3d(${x}px,${y}px,0)`})};
+    ch.subscribeCrosshairMove(pr=>{lastPr=pr;if(!raf)raf=requestAnimationFrame(draw)});
     const tog=i=>{const x=SL[i];x.on=!x.on;if(!SL.some(y=>y.on)){x.on=true}x.s.applyOptions({visible:x.on});wrap.querySelectorAll(`[data-i="${i}"]`).forEach(e=>{e.classList.toggle("on",x.on);e.classList.toggle("off",!x.on)});if(o.onToggle)o.onToggle(SL.filter(y=>y.on).map(y=>y.key))};
     wrap.querySelectorAll(".tvchip,.tvleg [data-i]").forEach(b=>b.onclick=()=>tog(+b.dataset.i));
   }
@@ -2114,7 +2131,7 @@ function renderCardV2(uid,free){
     const sd=Object.keys(byD).sort(),med=a=>{a=a.slice().sort((x,y)=>x-y);const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
     const snk=()=>{if(!SNKH)return [DATES,series(c,"sa")];const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});const k=[...mm.keys()].sort();return [k,k.map(d=>mm.get(d))]};
     const ON=new Set(DET.on||(free?["cm","fs"]:["cm","ua","cp","fs"]));
-    const mk=(key,label,color,dv)=>({key,label,color,dates:dv[0],values:dv[1],on:ON.has(key)});
+    const mk=(key,label,color,dv)=>({key,label,color,dates:dv[0],values:dv[1],on:ON.has(key),shape:["ua","ub","mb"].includes(key)?"square":"circle"});
     const SS=free?[mk("cm","相場","#16a34a",[DATES,series(c,"cm")]),mk("fs","フリマ・ヤフオク","#f97316",[sd,sd.map(d=>med(byD[d]))])]
       :[mk("cm","状態A","#16a34a",[DATES,series(c,"cm")]),mk("ua","A-","#84cc16",[DATES,series(c,"ua")]),mk("ub","B","#f59e0b",[DATES,series(c,"ub")]),mk("uc","C","#94a3b8",[DATES,series(c,"uc")]),
         mk("cp","PSA10","#8b5cf6",[DATES,series(c,"cp")]),mk("mb","買取","#0ea5e9",[DATES,series(c,"mb")]),mk("sa","スニダン","#14b8a6",snk()),mk("fs","フリマ・ヤフオク","#f97316",[sd,sd.map(d=>med(byD[d]))])];
