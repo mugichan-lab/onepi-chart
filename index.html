@@ -1142,11 +1142,14 @@ function renderCards(){
   document.getElementById("fx").onclick=()=>{LIST.pack=LIST.rar=LIST.par="";["fp","fr","fv"].forEach(i=>document.getElementById(i).value="");saveList();updateCards()};
   updateCards();
 }
+// 検索のゆらぎ吸収：全角/半角・大文字小文字・ひらがな/カタカナ・「・」「-」「.」などの記号の有無を区別しない
+const sNorm=x=>String(x||"").normalize("NFKC").toLowerCase().replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).replace(/[・･·•.．\-‐－―=＝_'’"“”「」『』()（）\[\]【】]/g,"");
+const sTerms=q=>String(q||"").normalize("NFKC").split(/[\s　]+/).map(sNorm).filter(Boolean);
+const sHit=(hay,terms)=>{const h=sNorm(hay).replace(/\s+/g,"");return terms.every(w=>h.includes(w))};
 function updateCards(){
   kill();
-  const norm=x=>x.normalize("NFKC").toLowerCase();
-  const terms=norm(LIST.q).split(/\s+/).filter(Boolean);
-  let list=DATA.filter(c=>(!LIST.pack||c.pack===LIST.pack)&&(!LIST.rar||c.r2===LIST.rar)&&(!LIST.par||(LIST.par==="p"?c.ver:c.ver==="sp"))&&(!terms.length||terms.every(w=>norm(c.name+" "+c.id+" "+c.set).includes(w))));
+  const terms=sTerms(LIST.q);
+  let list=DATA.filter(c=>(!LIST.pack||c.pack===LIST.pack)&&(!LIST.rar||c.r2===LIST.rar)&&(!LIST.par||(LIST.par==="p"?c.ver:c.ver==="sp"))&&(!terms.length||sHit(c.name+" "+c.id+" "+c.set,terms)));
   const sk=(loadState!=="ok"&&!["priceHigh","priceLow","newest","oldest"].includes(LIST.sort))?"priceHigh":LIST.sort;
   const r=sortedAll(list,sk);list=r.list;
   const S=SORTS[sk],shown=list.slice(0,LIST.n);
@@ -1346,7 +1349,7 @@ function renderCompare(){
   const cb=document.getElementById("cb");if(cb)cb.onchange=e=>{CMP.base=e.target.value;renderCompare()};
   document.getElementById("ci").onchange=e=>{CMP.idx=e.target.checked;renderCompare()};
   const cq=document.getElementById("cq");
-  if(cq){const show=()=>{const q=cq.value.trim().toLowerCase();CMP.q=cq.value;const r=q?DATA.filter(c=>(c.name+c.id).toLowerCase().includes(q)).slice(0,20):[];
+  if(cq){const show=()=>{const q=sTerms(cq.value);CMP.q=cq.value;const r=q.length?DATA.filter(c=>sHit(c.name+" "+c.id,q)).slice(0,20):[];
     document.getElementById("cs").innerHTML=r.length?`<div class="sugg">${r.map(c=>`<div data-add="${c.uid}">${esc(c.name)} <span class="foot">${esc(c.id)} ・ ${esc(c.set)} ・ ${yen(price(c))}</span></div>`).join("")}</div>`:"";
     document.querySelectorAll("[data-add]").forEach(d=>d.onclick=()=>{if(!sel.includes(d.dataset.add)){sel.push(d.dataset.add);LS.set("opc-cmp",sel.slice(0,3))}CMP.q="";renderCompare()});};
     cq.oninput=show;if(CMP.q)show();}
@@ -1680,7 +1683,7 @@ function bxCard(b,free){const p=bxPrice(b)??(free?null:bxCur(b,20)),cut=free?nul
   ${!free&&cut!=null?`<div class="bsub">テープカット ${yen(cut)}</div>`:""}</a>`}
 function bxBody(free){const all=BOXES;
   const q=BXL.q.trim().toLowerCase();
-  let list=all.filter(b=>(!BXL.kind||b.kind===BXL.kind)&&(!q||(b.name+" "+bxShort(b)+" "+(b.code||"")+" "+b.key).toLowerCase().includes(q)));
+  const qt=sTerms(q);let list=all.filter(b=>(!BXL.kind||b.kind===BXL.kind)&&(!qt.length||sHit(b.name+" "+bxShort(b)+" "+(b.code||"")+" "+b.key,qt)));
   const f=(BXL_SORTS[BXL.sort]||BXL_SORTS.newest)[1];list=list.slice().sort((a,b)=>f(a)-f(b));
   let body;
   if(BXL.sort==="newest"||BXL.sort==="oldest"){
