@@ -130,17 +130,23 @@ def main():
                 if v is None and k in store and site in store[k]:
                     v = store[k][site]  # その日取れなかったサイトは前回分を残す
                 ent[site] = v or [None, 0, []]
-            # Yahoo!フリマの検索結果にはヤフオクの出品も混ざるので、同じIDはヤフオク側だけに残す
-            aid = set(x[0] for x in ent["a"][2])
-            if aid:
-                yi = [x for x in ent["y"][2] if x[0] not in aid]
-                ent["y"] = [int(round(statistics.median([x[1] for x in yi]))) if yi else None, len(yi), yi]
+            # ヤフオクの検索結果に混ざるYahoo!フリマの出品（zで始まるID）はYahoo!フリマ側へ移し、同じIDは1件にまとめる
+            yi = list(ent["y"][2] or []); ys = set(x[0] for x in yi)
+            ai = []
+            for x in ent["a"][2] or []:
+                if str(x[0]).startswith("z"):
+                    if x[0] not in ys: yi.append(x); ys.add(x[0])
+                else: ai.append(x)
+            med = lambda L: int(round(statistics.median([x[1] for x in L]))) if L else None
+            ent["y"] = [med(yi), len(yi), yi]; ent["a"] = [med(ai), len(ai), ai]
             store[k] = ent
         lim = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=7)).isoformat()
         fc = [""] * n; fn = [""] * n
         for k, ent in store.items():
             if k not in pos or (ent.get("d") or "") < lim: continue
-            ps = [x[1] for site in ("y", "m", "a") for x in ((ent.get(site) or [None, 0, []])[2] or []) if x[1]]
+            # 30日より前に売れた出品は相場に使わない
+            cut = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=30)).isoformat()
+            ps = [x[1] for site in ("y", "m", "a") for x in ((ent.get(site) or [None, 0, []])[2] or []) if x[1] and not (len(x) > 3 and x[3] and x[3] < cut)]
             if ps:
                 fc[pos[k]] = str(int(round(statistics.median(ps)))); fn[pos[k]] = str(len(ps))
         day["fc"] = ",".join(fc); day["fn"] = ",".join(fn)

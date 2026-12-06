@@ -181,9 +181,13 @@ def main():
         sold = []
         if ki >= 0 and ki < len(keys):
             e = fc.get(keys[ki]) or {}
-            for s, nm in (("y", "Yahoo!フリマ"), ("m", "メルカリ"), ("a", "ヤフオク（落札）")):
+            cut = (datetime.date.fromisoformat(last) - datetime.timedelta(days=30)).isoformat(); sid = set()
+            for s, nm in (("y", "Yahoo!フリマ"), ("a", "ヤフオク（落札）"), ("m", "メルカリ")):
                 for it in ((e.get(s) or [None, None, []])[2] or []):
-                    sold.append((it[3] if len(it) > 3 else "", nm, it[1], it[2] if len(it) > 2 else "", item_url(s, it[0])))
+                    d0 = it[3] if len(it) > 3 else ""
+                    if it[0] in sid or (d0 and d0 < cut): continue  # 30日より前の売り切れは載せない
+                    sid.add(it[0]); s2, nm2 = ("y", "Yahoo!フリマ") if s == "a" and str(it[0]).startswith("z") else (s, nm)
+                    sold.append((d0, nm2, it[1], it[2] if len(it) > 2 else "", item_url(s2, it[0])))
         sold.sort(key=lambda x: x[0] or "", reverse=True)
         rel = sorted([x for x in bypack.get(c["pack"], []) if x["uid"] != uid and price.get(x["uid"])], key=lambda x: -(price.get(x["uid"]) or 0))[:8]
         setn = c["set"] or "プロモ"

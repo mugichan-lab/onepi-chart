@@ -1254,11 +1254,11 @@ function renderDetail(uid){
       :`<tr><td><a href="${crSearch(c)}" target="_blank" rel="noopener">カードラッシュ ↗</a></td><td>販売</td><td>—</td><td colspan="2">販売の記録なし</td></tr>`})()}
     <tr><td><a href="https://akihabara-cardshop.com/onepice-kaitori/" target="_blank" rel="noopener">メルカード秋葉原 ↗</a>${/^(OP|ST|EB|PRB|P)\d*-\d{3}$/.test(c.id)?`<button class="btn cpy" data-copy="${esc(c.id)}">型番 ${esc(c.id)} をコピー</button>`:""}</td><td>買取</td><td>—</td><td>—</td><td>${yen(cur(c,"mb"))}</td></tr>
     ${cur(c,"si")?`<tr><td><a href="https://snkrdunk.com/apparels/${cur(c,"si")}" target="_blank" rel="noopener">スニダン ↗</a></td><td>取引相場</td><td><span class="cond">状態A</span></td><td>${cur(c,"sn")!=null?"30日で"+cur(c,"sn")+"件":"—"}</td><td>${yen(cur(c,"sa"))}</td></tr>${cur(c,"sp")!=null?`<tr><td><a href="https://snkrdunk.com/apparels/${cur(c,"si")}" target="_blank" rel="noopener">スニダン ↗</a></td><td>取引相場</td><td><span class="cond">PSA10</span></td><td>—</td><td>${yen(cur(c,"sp"))}</td></tr>`:""}`:""}
-    ${(()=>{const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e)return "";return [["y","Yahoo!フリマ"],["m","メルカリ"]].map(([s,l])=>{const v=e[s]||[null,0];return `<tr><td>${l}</td><td>売却相場</td><td>—</td><td>${v[1]?"直近"+v[1]+"件":"—"}</td><td>${yen(v[0])}</td></tr>`}).join("")})()}
+    ${(()=>{const e=fleaE(c);if(!e)return "";return [["y","Yahoo!フリマ"],["m","メルカリ"]].map(([s,l])=>{const v=e[s]||[null,0];return `<tr><td>${l}</td><td>売却相場</td><td>—</td><td>${v[1]?"直近"+v[1]+"件":"—"}</td><td>${yen(v[0])}</td></tr>`}).join("")})()}
     <tr><td>遊々亭（参考・${c.pack==="op18"?"2026/11/22":YUYU_DATE}）</td><td>販売／買取</td><td>—</td><td>—</td><td>${yen(c.ysell)} ／ ${yen(c.ybuy)}</td></tr>
   </tbody></table></div>
   <p class="foot">状態はカードラッシュの基準です。状態A＝状態表記なし（小さな白カケ・擦れ程度）、A-＝小さな傷・光沢痕など、B＝目立つ白カケ・凹み・軽い折れなど、C＝折れ跡が残る・全体に傷が多い。リンクは価格の取得に使った商品ページに直接移動します（その日に商品が特定できない場合は型番の検索結果）。</p>
-  ${(()=>{const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e||!((e.y&&e.y[2]&&e.y[2].length)||(e.m&&e.m[2]&&e.m[2].length)))return "";
+  ${(()=>{const e=fleaE(c);if(!e||!((e.y&&e.y[2]&&e.y[2].length)||(e.m&&e.m[2]&&e.m[2].length)))return "";
     const col=(s,l)=>{const it=(e[s]&&e[s][2])||[];return `<div class="fl"><h4>${l}</h4>${it.length?it.map(([id,p,t,d])=>`<a class="fli" href="${fleaItemUrl(s,id)}" target="_blank" rel="noopener nofollow"><span class="flt">${esc(t||id)}</span><span class="flm">${d?`<span class="foot">${esc(d)}</span>`:""}<b>${yen(p)}</b></span></a>`).join(""):`<div class="empty">該当なし</div>`}</div>`};
     return `<h3 class="sh">フリマ相場の参考にした出品<span class="foot">（${esc(e.d)} 時点・売り切れ）</span></h3><div class="panel flp">${col("y","Yahoo!フリマ")}${col("m","メルカリ")}</div><p class="foot">フリマ相場は相場5,000円以上のカードだけを対象に、3日に1回集計しています。タイトルに型番が入った1枚の売り切れ出品（鑑定品・まとめ売り・傷あり・海外版を除く）のうち、同じ仕様（パラレル・コミパラなど）と判定できたものの中央値です。</p>`})()}
   <h3 class="sh">直近の相場</h3>
@@ -1516,7 +1516,14 @@ function aff(url){try{if(!url)return url;const u=new URL(url),h=u.hostname;
   if(/cardrush/.test(h)&&AFF.cardrush)return AFF.cardrush+encodeURIComponent(url);
   if(/snkrdunk\.com$/.test(h)&&AFF.snkrdunk)return AFF.snkrdunk+encodeURIComponent(url);
   }catch(e){}return url}
-const fleaItemUrl=(site,id)=>aff(site==="y"?"https://paypayfleamarket.yahoo.co.jp/item/"+id:site==="a"?"https://page.auctions.yahoo.co.jp/jp/auction/"+id:"https://jp.mercari.com/"+id);
+// 売り切れ履歴の整え：ヤフオク検索に混ざるYahoo!フリマの出品（zで始まるID）はYahoo!フリマとして扱い、30日より前に売れたものは使わない
+const FLEA_DAYS=30;
+function fleaE(c){const e=FCARD&&c&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e)return null;
+  const cut=new Date(Date.now()-FLEA_DAYS*864e5).toISOString().slice(0,10),seen=new Set(),it={y:[],m:[],a:[]};
+  [["y","y"],["a","a"],["m","m"]].forEach(([k])=>((e[k]||[])[2]||[]).forEach(x=>{const id=x[0];if(seen.has(id))return;seen.add(id);const s=k==="a"&&/^z/.test(id)?"y":k;if(x[3]&&x[3]<cut)return;it[s].push(x)}));
+  const med=a=>{if(!a.length)return null;a=a.slice().sort((p,q)=>p-q);const k=a.length>>1;return a.length%2?a[k]:Math.round((a[k-1]+a[k])/2)};
+  const o={d:e.d};["y","m","a"].forEach(s=>{o[s]=[med(it[s].map(x=>x[1])),it[s].length,it[s]]});return o}
+const fleaItemUrl=(site,id)=>aff(site==="y"||(site==="a"&&/^z/.test(id))?"https://paypayfleamarket.yahoo.co.jp/item/"+id:site==="a"?"https://page.auctions.yahoo.co.jp/jp/auction/"+id:"https://jp.mercari.com/"+id);
 // 外部リンクはクリック時にもアフィリエイトを付ける（どのページのリンクにも効く）
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a||a.dataset.aff)return;const n=aff(a.href);if(n!==a.href){a.href=n;a.dataset.aff=1}},true);
 function renderBoxDetail(key){
@@ -2009,9 +2016,9 @@ function stListings(c){
   const si=cur(c,"si");
   if(si){add({t:"trade",tl:"取引相場",shop:"スニーカーダンク",lab:"状態A",price:cur(c,"sa"),sub:cur(c,"sn")!=null?`30日で${cur(c,"sn")}件`:"",url:"https://snkrdunk.com/apparels/"+si,btn:"見る"});
     add({t:"trade",tl:"取引相場",shop:"スニーカーダンク",lab:"PSA10",price:cur(c,"sp"),sub:"",url:"https://snkrdunk.com/apparels/"+si,btn:"見る"})}
-  const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;
+  const e=fleaE(c);
   if(e)[["y","Yahoo!フリマ"],["m","メルカリ"],["a","ヤフオク"]].forEach(([s,l])=>{const v=e[s]||[];
-    add({t:"flea",tl:s==="a"?"落札相場":"フリマ相場",shop:l,lab:s==="a"?"落札の中央値":"売り切れの中央値",price:v[0],sub:v[1]?`直近${v[1]}件`:"",url:"",btn:""});
+    add({t:"flea",tl:s==="a"?"落札相場":"フリマ相場",shop:l,lab:s==="a"?"落札の中央値":"売り切れの中央値",price:v[0],sub:v[1]?`30日で${v[1]}件`:"",url:"",btn:""});
     (v[2]||[]).forEach(([id,p,t,d])=>add({t:"sold",tl:s==="a"?"落札":"売り切れ",shop:l,lab:t||id,price:p,sub:d||"",url:fleaItemUrl(s,id),btn:"見る",nf:1}))});
   if(c.ysell!=null||c.ybuy!=null){add({t:"ref",tl:"参考",shop:"遊々亭",lab:"販売（"+(c.pack==="op18"?"2026/11/22":YUYU_DATE)+"）",price:c.ysell,sub:"",url:"",btn:""});
     add({t:"ref",tl:"参考",shop:"遊々亭",lab:"買取（"+(c.pack==="op18"?"2026/11/22":YUYU_DATE)+"）",price:c.ybuy,sub:"",url:"",btn:""})}
@@ -2020,7 +2027,7 @@ function stListings(c){
 const ST_TYPES=[["sell","販売"],["buy","買取"],["trade","取引相場"],["flea","フリマ・ヤフオク相場"],["sold","売れた出品"],["ref","参考"]];
 const condOf=o=>/PSA10/.test(o.lab)?"PSA10":/A-/.test(o.lab)?"A-":/状態B/.test(o.lab)?"B":/状態C/.test(o.lab)?"C":/状態A/.test(o.lab)?"A":"";
 const ST_CONDS=["all","A","A-","B","C","PSA10"];
-function tcgSold(c){const e=FCARD&&c.ki>=0?FCARD[KEYS[c.ki]]:null;if(!e)return [];const L=[];
+function tcgSold(c){const e=fleaE(c);if(!e)return [];const L=[];
   [["y","Yahoo!フリマ"],["m","メルカリ"],["a","ヤフオク"]].forEach(([s,l])=>((e[s]||[])[2]||[]).forEach(([id,p,t,d])=>L.push({site:l,s,id,p,t:t||id,d:d||""})));
   return L.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.p-a.p)}
 function tcgFind(c){const q=c.id+(c.ver==="p"||c.ver==="sp"?" パラレル":"")+(/PSA/.test(c.name)?" PSA10":""),e=encodeURIComponent(q);
