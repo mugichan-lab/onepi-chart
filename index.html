@@ -832,6 +832,20 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .tcgfind{padding:12px 0 2px;border-top:1px solid var(--line);font-size:12px;color:var(--sub)}.tcgfind>div{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .tcgfind a{flex:1 1 0;min-width:90px;text-align:center;text-decoration:none;font-weight:800;font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 6px;background:#fff}.tcgfind a:hover{border-color:#16a34a;color:#12804c}
 .tcgsell{margin-top:12px}
+
+/* ===== 複数系列のチャート（pokeca-chart風） ===== */
+.tvchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.tvchip{border:0;border-radius:999px;padding:5px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;background:#eef0f4;color:#9ca3af;transition:background .2s,color .2s}
+.tvchip.on{background:var(--c);color:#fff}
+.tvmul .tvnav{margin:0 16px 10px}
+.tvm{position:relative}
+.tvpills{position:absolute;inset:0;pointer-events:none;z-index:3}
+.tvpill{position:absolute;white-space:nowrap;font-size:11px;font-weight:800;color:#fff;background:var(--c);border-radius:6px;padding:3px 8px;box-shadow:0 2px 6px rgba(20,28,45,.18)}
+.tvleg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--sub)}
+.tvleg span{cursor:pointer;display:inline-flex;align-items:center;gap:5px}.tvleg span::before{content:"";width:16px;height:3px;border-radius:2px;background:var(--c);box-shadow:0 0 0 0 var(--c)}
+.tvleg span.off{opacity:.4;text-decoration:line-through}
+.tvleg span.vol{cursor:default}.tvleg span.vol::before{width:10px;height:10px;border-radius:2px;background:rgba(156,163,175,.45)}
+.tvw .tvnav{margin:0 16px 10px}
 </style>
 </head>
 <body>
@@ -1570,33 +1584,62 @@ function tvChart(cv,o){
   const LW=window.LightweightCharts;if(!LW||!cv)return null;
   try{
   const fmt=o.fmt||(v=>yen(Math.round(v)));
-  const pts=[],seen=new Set();o.dates.forEach((d,i)=>{const v=o.values[i];if(v==null||isNaN(v)||seen.has(d))return;seen.add(d);pts.push({time:d,value:+v})});
-  pts.sort((a,b)=>a.time<b.time?-1:1);if(pts.length<2)return null;
-  const wrap=cv.parentElement;wrap.classList.add("tvw");wrap.style.height="auto";
-  wrap.innerHTML=`<div class="tvlg"><span class="tvd"></span><b class="tvv"></b><span class="tvc"></span></div><div class="tvm"></div><div class="tvnav"><div class="tvn"></div><div class="tvwin"><i class="h l"></i><i class="h r"></i></div></div>`;
-  const m=wrap.querySelector(".tvm"),nv=wrap.querySelector(".tvn"),win=wrap.querySelector(".tvwin"),nav=wrap.querySelector(".tvnav");
-  const col=o.color||"#16a34a",hx=a=>{const n=Math.round(a*255).toString(16).padStart(2,"0");return col.length===7?col+n:col};
+  const multi=!!o.series;
+  const toPts=(dates,values)=>{const p=[],seen=new Set();dates.forEach((d,i)=>{const v=values[i];if(v==null||isNaN(v)||seen.has(d)||!/^\d{4}-\d\d-\d\d$/.test(d||""))return;seen.add(d);p.push({time:d,value:+v})});return p.sort((a,b)=>a.time<b.time?-1:1)};
+  let SL=(o.series||[{label:o.label||"",color:o.color||"#16a34a",dates:o.dates,values:o.values,on:true}]).map(x=>Object.assign({},x,{pts:toPts(x.dates,x.values)})).filter(x=>x.pts.length>=1);
+  if(!SL.length)return null;
+  if(multi&&!SL.some(x=>x.on))SL[0].on=true;
+  const prim=SL.find(x=>x.on&&x.pts.length>=2)||SL.find(x=>x.pts.length>=2)||SL[0];
+  const U=[...new Set(SL.flatMap(x=>x.pts.map(p=>p.time)))].sort();if(U.length<2)return null;
+  const pts=prim.pts,last={time:U[U.length-1]};
+  const wrap=cv.parentElement;wrap.classList.add("tvw");if(multi)wrap.classList.add("tvmul");wrap.style.height="auto";
+  wrap.innerHTML=(multi?`<div class="tvchips">${SL.map((x,i)=>`<button type="button" class="tvchip ${x.on?"on":""}" data-i="${i}" style="--c:${x.color}">${esc(x.label)}</button>`).join("")}</div>`:`<div class="tvlg"><span class="tvd"></span><b class="tvv"></b><span class="tvc"></span></div>`)+
+    `<div class="tvnav"><div class="tvn"></div><div class="tvwin"><i class="h l"></i><i class="h r"></i></div></div><div class="tvm"><div class="tvpills"></div></div>`+
+    (multi?`<div class="tvleg">${SL.map((x,i)=>`<span data-i="${i}" class="${x.on?"":"off"}" style="--c:${x.color}">${esc(x.label)}</span>`).join("")}${o.volDates?`<span class="vol">${esc(o.volLabel||"売れた件数")}</span>`:""}</div>`:"");
+  const m=wrap.querySelector(".tvm"),nv=wrap.querySelector(".tvn"),win=wrap.querySelector(".tvwin"),nav=wrap.querySelector(".tvnav"),pills=wrap.querySelector(".tvpills");
+  const col=prim.color||"#16a34a",hx=(c,a)=>{const n=Math.round(a*255).toString(16).padStart(2,"0");return c.length===7?c+n:c};
   const base={autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#6b7280",fontSize:11,fontFamily:'system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif'},
     localization:{locale:"ja-JP",priceFormatter:fmt,dateFormat:"yyyy/MM/dd"}};
-  const ch=LW.createChart(m,Object.assign({},base,{grid:{vertLines:{color:"rgba(20,28,45,.04)"},horzLines:{color:"rgba(20,28,45,.07)"}},
-    rightPriceScale:{borderVisible:false,scaleMargins:{top:.1,bottom:o.vol?.24:.06}},
-    timeScale:{borderVisible:false,rightOffset:2,fixLeftEdge:true,fixRightEdge:true,lockVisibleTimeRangeOnResize:true,tickMarkFormatter:(t)=>{const s=typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");return s.slice(5,7)==="01"&&s.slice(8)==="01"?s.slice(0,4)+"年":(+s.slice(5,7))+"/"+(+s.slice(8))}},
-    crosshair:{mode:LW.CrosshairMode.Magnet,vertLine:{color:"rgba(20,28,45,.35)",labelBackgroundColor:"#1c1f2a"},horzLine:{color:"rgba(20,28,45,.25)",labelBackgroundColor:"#1c1f2a"}},
+  const tick=(t)=>{const s=typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");return s.slice(5,7)==="01"&&s.slice(8)==="01"?s.slice(0,4)+"年":s.slice(8)==="01"?(+s.slice(5,7))+"月":(+s.slice(5,7))+"/"+(+s.slice(8))};
+  const ch=LW.createChart(m,Object.assign({},base,{grid:{vertLines:{color:"rgba(20,28,45,.06)"},horzLines:{color:"rgba(20,28,45,.07)"}},
+    rightPriceScale:{visible:!multi,borderVisible:false,scaleMargins:{top:.1,bottom:(o.vol||o.volDates)?.24:.06}},
+    leftPriceScale:{visible:multi,borderVisible:false,scaleMargins:{top:.08,bottom:o.volDates?.04:.04}},
+    timeScale:{borderVisible:false,rightOffset:2,fixLeftEdge:true,fixRightEdge:true,lockVisibleTimeRangeOnResize:true,tickMarkFormatter:tick},
+    crosshair:{mode:multi?LW.CrosshairMode.Normal:LW.CrosshairMode.Magnet,vertLine:{color:"rgba(20,28,45,.45)",style:2,labelBackgroundColor:"#1c1f2a"},horzLine:{color:"rgba(20,28,45,.3)",style:2,labelBackgroundColor:"#1c1f2a"}},
     handleScale:{axisPressedMouseMove:{time:true,price:false},mouseWheel:false,pinch:true},handleScroll:{mouseWheel:false,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false}}));
-  const s=ch.addAreaSeries({lineColor:col,topColor:hx(.32),bottomColor:hx(.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:col,priceFormat:{type:"custom",formatter:fmt,minMove:1}});
-  s.setData(pts);
-  let vm=null;
-  if(o.vol){const T=new Set(pts.map(p=>p.time)),vd=[];o.dates.forEach((d,i)=>{const v=o.vol[i];if(v!=null&&T.has(d))vd.push({time:d,value:+v,color:"rgba(29,155,216,.28)"})});
-    if(vd.length){const h=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:.8,bottom:0}});h.setData(vd.sort((a,b)=>a.time<b.time?-1:1));vm=new Map(vd.map(x=>[x.time,x.value]))}}
-  const lg=wrap.querySelector(".tvlg"),last=pts[pts.length-1];
-  const show=p=>{const i=pts.indexOf(p),prev=i>0?pts[i-1]:null;lg.querySelector(".tvd").textContent=p.time.replace(/-/g,"/");lg.querySelector(".tvv").textContent=fmt(p.value);
-    const c=lg.querySelector(".tvc");if(prev){const d=p.value-prev.value,pc=prev.value?d/prev.value*100:0;c.textContent=(d>=0?"+":"")+pc.toFixed(1)+"%"+(vm&&vm.has(p.time)?"　"+(o.volLabel||"在庫")+" "+vm.get(p.time):"");c.className="tvc "+(d>0?"up":d<0?"down":"")}else c.textContent=""};
-  const byT=new Map(pts.map(p=>[p.time,p]));show(last);
-  ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time){show(last);return}const t=typeof pr.time==="string"?pr.time:pr.time.year+"-"+String(pr.time.month).padStart(2,"0")+"-"+String(pr.time.day).padStart(2,"0");const p=byT.get(t);if(p)show(p)});
+  const pf={type:"custom",formatter:multi?yenAx:fmt,minMove:1};
+  // 売れた件数などの棒（灰色）
+  let vm=null,vs=null;
+  const VD=o.volDates?o.volDates.map((d,i)=>[d,o.volValues[i]]):o.vol?o.dates.map((d,i)=>[d,o.vol[i]]):[];
+  if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)&&/^\d{4}-\d\d-\d\d$/.test(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
+    if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.time,x.value]))}}
+  SL.forEach(x=>{
+    x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2,lineType:(LW.LineType&&LW.LineType.Curved)||0,pointMarkersVisible:true,pointMarkersRadius:3,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
+      :ch.addAreaSeries({lineColor:x.color,topColor:hx(x.color,.32),bottomColor:hx(x.color,.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,priceFormat:pf});
+    x.s.setData(x.pts);x.map=new Map(x.pts.map(p=>[p.time,p.value]))});
+  if(multi)ch.priceScale("left").applyOptions({});
+  const tstr=t=>typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");
+  if(!multi){
+    const lg=wrap.querySelector(".tvlg"),lp=pts[pts.length-1];
+    const show=p=>{const i=pts.indexOf(p),prev=i>0?pts[i-1]:null;lg.querySelector(".tvd").textContent=p.time.replace(/-/g,"/");lg.querySelector(".tvv").textContent=fmt(p.value);
+      const c=lg.querySelector(".tvc");if(prev){const d=p.value-prev.value,pc=prev.value?d/prev.value*100:0;c.textContent=(d>=0?"+":"")+pc.toFixed(1)+"%"+(vm&&vm.has(p.time)?"　"+(o.volLabel||"在庫")+" "+vm.get(p.time):"");c.className="tvc "+(d>0?"up":d<0?"down":"")}else c.textContent=""};
+    const byT=new Map(pts.map(p=>[p.time,p]));show(lp);
+    ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time){show(lp);return}const p=byT.get(tstr(pr.time));if(p)show(p)});
+  }else{
+    // 縦線の位置に、表示中の系列ごとの値を色付きのラベルで出す
+    ch.subscribeCrosshairMove(pr=>{if(!pr||!pr.time||!pr.point){pills.innerHTML="";return}const t=tstr(pr.time),W=m.clientWidth,H=m.clientHeight;
+      const L=[];SL.forEach(x=>{if(!x.on)return;const v=x.map.get(t);if(v==null)return;const y=x.s.priceToCoordinate(v);if(y==null)return;L.push({y,txt:x.label+": "+fmt(v),c:x.color})});
+      if(vm&&vm.has(t))L.push({y:H-44,txt:(o.volLabel||"売れた件数")+": "+vm.get(t),c:"#6b7280"});
+      L.sort((a,b)=>a.y-b.y);for(let i=1;i<L.length;i++)if(L[i].y-L[i-1].y<24)L[i].y=L[i-1].y+24;
+      const right=pr.point.x>W*.6;
+      pills.innerHTML=L.map(p=>`<span class="tvpill" style="--c:${p.c};top:${Math.max(0,Math.min(H-22,p.y-11))}px;${right?`right:${W-pr.point.x+10}px`:`left:${pr.point.x+10}px`}">${esc(p.txt)}</span>`).join("")});
+    const tog=i=>{const x=SL[i];x.on=!x.on;if(!SL.some(y=>y.on)){x.on=true}x.s.applyOptions({visible:x.on});wrap.querySelectorAll(`[data-i="${i}"]`).forEach(e=>{e.classList.toggle("on",x.on);e.classList.toggle("off",!x.on)});if(o.onToggle)o.onToggle(SL.filter(y=>y.on).map(y=>y.key))};
+    wrap.querySelectorAll(".tvchip,.tvleg [data-i]").forEach(b=>b.onclick=()=>tog(+b.dataset.i));
+  }
   // 期間
-  let anim=0;
-  const target=days=>{const N=pts.length;if(!days||days>=9999)return {from:-.5,to:N-.5};const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
-    let i=pts.findIndex(p=>p.time>=from);if(i<0)i=0;return {from:i-.5,to:N-.5}};
+  let anim=0;const N=U.length;
+  const target=days=>{if(!days||days>=9999)return {from:-.5,to:N-.5};const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
+    let i=U.findIndex(d=>d>=from);if(i<0)i=0;return {from:i-.5,to:N-.5}};
   const setRange=(days,smooth)=>{const T=target(days),ts=ch.timeScale();cancelAnimationFrame(anim);
     const r0=ts.getVisibleLogicalRange();
     if(!smooth||!r0||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){ts.setVisibleLogicalRange(T);return}
@@ -1607,13 +1650,13 @@ function tvChart(cv,o){
   const mi=LW.createChart(nv,Object.assign({},base,{layout:Object.assign({},base.layout,{attributionLogo:false}),grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
     crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false}));
   const ms=mi.addAreaSeries({lineColor:"#9ca3af",topColor:"rgba(156,163,175,.28)",bottomColor:"rgba(156,163,175,.03)",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-  ms.setData(pts);mi.timeScale().fitContent();
-  const place=()=>{const r=ch.timeScale().getVisibleLogicalRange();if(!r)return;const W=nv.clientWidth,mts=mi.timeScale();
-    const X=l=>(Math.max(-.5,Math.min(pts.length-.5,l))+.5)/pts.length*W;let a=X(r.from),b=X(r.to);a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
+  {const pm=prim.map,md=[];let lv=null;U.forEach(d=>{const v=pm.get(d);if(v!=null)lv=v;md.push(lv==null?{time:d}:{time:d,value:lv})});ms.setData(md)}
+  const place=()=>{const r=ch.timeScale().getVisibleLogicalRange();if(!r)return;const W=nv.clientWidth;
+    const X=l=>(Math.max(-.5,Math.min(N-.5,l))+.5)/N*W;let a=X(r.from),b=X(r.to);a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
     win.style.left=a+"px";win.style.width=(b-a)+"px"};
   ch.timeScale().subscribeVisibleLogicalRangeChange(()=>requestAnimationFrame(place));
   let drag=null;
-  const lgAt=x=>Math.max(0,Math.min(nv.clientWidth,x))/Math.max(1,nv.clientWidth)*pts.length-.5;
+  const lgAt=x=>Math.max(0,Math.min(nv.clientWidth,x))/Math.max(1,nv.clientWidth)*N-.5;
   nav.addEventListener("pointerdown",e=>{const R=nav.getBoundingClientRect(),x=e.clientX-R.left,r=ch.timeScale().getVisibleLogicalRange();if(!r)return;
     const mode=e.target.classList.contains("l")?"l":e.target.classList.contains("r")?"r":e.target===win?"m":"j";
     if(mode==="j"){const w=r.to-r.from,c=lgAt(x);ch.timeScale().setVisibleLogicalRange({from:c-w/2,to:c+w/2});return}
@@ -1623,7 +1666,6 @@ function tvChart(cv,o){
     else if(drag.mode==="l")ch.timeScale().setVisibleLogicalRange({from:Math.min(r.from+dl,r.to-2),to:r.to});
     else ch.timeScale().setVisibleLogicalRange({from:r.from,to:Math.max(r.to+dl,r.from+2)})});
   const end=()=>{drag=null};nav.addEventListener("pointerup",end);nav.addEventListener("pointercancel",end);
-  const N=pts.length;
   const refit=()=>{try{mi.timeScale().setVisibleLogicalRange({from:-.5,to:N-.5})}catch(e){}requestAnimationFrame(place)};
   wrap._dbg={ch,mi};
   if(window.ResizeObserver){const ro=new ResizeObserver(refit);ro.observe(nv);wrap._ro=ro}
@@ -1793,7 +1835,7 @@ loadDb=async function(){
         PLAN=USER?"free":"guest";applyPlanUi();return loadDb();
       }
       const j=await r.json();docs=(j.days||[]).filter(d=>d&&d.date&&(d.cm||d.mb||d.bx||d.bxf));
-      FCARD=null;FCARDP=null;
+      FCARD=null;FCARDP=null;for(const k in FSH)delete FSH[k];
       SNKH=j.snk_hist||{};SNKHP=Promise.resolve(SNKH);
       FLEAI=j.flea_items||{};FLEAIP=Promise.resolve(FLEAI);
     }else{
@@ -1807,7 +1849,7 @@ loadDb=async function(){
       window.CHG=cg?{date:cg.date,c7:(cg.c7||"").split(",").map(x=>x===""?null:+x),c30:(cg.c30||"").split(",").map(x=>x===""?null:+x),b7:cg.b7||{},b30:cg.b30||{}}:null;
       try{window.LBX=lt&&lt.bx?JSON.parse(lt.bx):{};window.LBXF=lt&&lt.bxf?JSON.parse(lt.bxf):{};window.LBXD=lt&&lt.date}catch(e){window.LBX={};window.LBXF={}}
       if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}if(lt.cm)L.cr=lt.cm;}
-      FCARD=null;FCARDP=null;SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
+      FCARD=null;FCARDP=null;for(const k in FSH)delete FSH[k];SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
     }
     DATES=docs.map(d=>d.date);
     for(const f of FIELDS) SER[f]=docs.map(d=>d[f]!=null?parseCsv(d[f]):null);
@@ -2041,7 +2083,6 @@ function renderCardV2(uid,free){
   ${IMGEST[c.uid]?`<p class="foot" style="text-align:center">同じ型番の別仕様の画像が表示されている可能性があります</p>`:""}
   ${vars.length>1?`<div class="stvars">${vars.map(x=>`<a class="stv ${x===c?"on":""}" href="#card-${x.uid}"><span>${esc(varLabel(x,c))}</span><b>${yen(price(x))}</b></a>`).join("")}</div>`:""}
   ${c.ki>=0?`<div class="stsec"><div class="sthd"><h2>相場の推移</h2><span class="seg">${ST_RANGES.map(([d,l])=>`<button class="btn ${DET.range===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
-    ${free?"":`<div class="stsrc">${[["cm","状態A"],["ua","A-"],["ub","B"],["uc","C"],["cp","PSA10"],["mb","買取"],["sa","スニダン"],["sp","スニダンPSA10"],["fc","フリマ"]].map(([f,l])=>`<button class="${DET.f===f?"on":""}" data-f="${f}">${l}</button>`).join("")}</div>`}
     <div class="stchart">${nd>=2||DET.f==="sa"?`<div class="chartwrap"><canvas id="pc"></canvas></div>`:`<div class="empty">推移グラフは2日分以上のデータがたまると表示されます</div>`}</div></div>
   ${tcgBlock(c)}
   ${free?"":`<div class="stsec"><h2 class="sth2">直近の相場</h2><div class="panel" style="padding:0;overflow:auto"><table><thead><tr><th>日付</th><th>A（美品）</th><th>A-</th><th>B</th><th>C</th><th>PSA10</th><th>買取</th><th>スニダン</th><th>在庫(A)</th></tr></thead><tbody>
@@ -2069,9 +2110,15 @@ function renderCardV2(uid,free){
   if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});
     const ds=[...m.keys()].sort();if(ds.length){const cut=new Date(Date.now()-DET.range*864e5).toISOString().slice(0,10);const use=ds.filter(d=>DET.range>=9999||d>=cut);snkSer={lab:use.map(d=>d.slice(2).replace(/-/g,"/")),val:use.map(d=>m.get(d))}}}
   if(c.ki>=0&&(nd>=2||snkSer)&&document.getElementById("pc")){
-    const col0={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#16a34a",stF={cm:"cs",ua:"ka",ub:"kb",uc:"kc",cp:"kp"}[DET.f];
-    let tvd,tvv;if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});tvd=[...mm.keys()].sort();tvv=tvd.map(d=>mm.get(d))}else{tvd=DATES;tvv=series(c,DET.f)}
-    const tv=tvChart(document.getElementById("pc"),{dates:tvd,values:tvv,color:col0,range:DET.range,vol:!free&&stF&&tvd===DATES?series(c,stF):null,volLabel:"在庫"});
+    const sold=tcgSold(c),byD={};sold.forEach(x=>{if(/^\d{4}-\d\d-\d\d$/.test(x.d||""))(byD[x.d]=byD[x.d]||[]).push(x.p)});
+    const sd=Object.keys(byD).sort(),med=a=>{a=a.slice().sort((x,y)=>x-y);const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
+    const snk=()=>{if(!SNKH)return [DATES,series(c,"sa")];const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});const k=[...mm.keys()].sort();return [k,k.map(d=>mm.get(d))]};
+    const ON=new Set(DET.on||(free?["cm","fs"]:["cm","ua","cp","fs"]));
+    const mk=(key,label,color,dv)=>({key,label,color,dates:dv[0],values:dv[1],on:ON.has(key)});
+    const SS=free?[mk("cm","相場","#16a34a",[DATES,series(c,"cm")]),mk("fs","フリマ・ヤフオク","#f97316",[sd,sd.map(d=>med(byD[d]))])]
+      :[mk("cm","状態A","#16a34a",[DATES,series(c,"cm")]),mk("ua","A-","#84cc16",[DATES,series(c,"ua")]),mk("ub","B","#f59e0b",[DATES,series(c,"ub")]),mk("uc","C","#94a3b8",[DATES,series(c,"uc")]),
+        mk("cp","PSA10","#8b5cf6",[DATES,series(c,"cp")]),mk("mb","買取","#0ea5e9",[DATES,series(c,"mb")]),mk("sa","スニダン","#14b8a6",snk()),mk("fs","フリマ・ヤフオク","#f97316",[sd,sd.map(d=>med(byD[d]))])];
+    const tv=tvChart(document.getElementById("pc"),{series:SS.filter(x=>x.values.some(v=>v!=null)),range:DET.range,volDates:sd,volValues:sd.map(d=>byD[d].length),volLabel:"売れた件数",onToggle:k=>{DET.on=k}});
     if(tv){charts.push(tv);return}
     const n=Math.min(DET.range,nd),lab=snkSer?snkSer.lab:DATES.slice(-n).map(d=>d.slice(5).replace("-","/"));
     const col={cm:"#16a34a",ua:"#7c5cff",ub:"#f08a24",uc:"#6b7280",cp:"#d99a1e",mb:"#1d9bd8",sa:"#0d9488",sp:"#b7791f",fc:"#ef7d2f"}[DET.f]||"#ff5c8a";
