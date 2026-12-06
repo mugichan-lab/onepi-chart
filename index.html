@@ -1835,7 +1835,7 @@ loadDb=async function(){
         PLAN=USER?"free":"guest";applyPlanUi();return loadDb();
       }
       const j=await r.json();docs=(j.days||[]).filter(d=>d&&d.date&&(d.cm||d.mb||d.bx||d.bxf));
-      FCARD=null;FCARDP=null;
+      FCARD=null;FCARDP=null;for(const k in FSH)delete FSH[k];
       SNKH=j.snk_hist||{};SNKHP=Promise.resolve(SNKH);
       FLEAI=j.flea_items||{};FLEAIP=Promise.resolve(FLEAI);
     }else{
@@ -1849,7 +1849,7 @@ loadDb=async function(){
       window.CHG=cg?{date:cg.date,c7:(cg.c7||"").split(",").map(x=>x===""?null:+x),c30:(cg.c30||"").split(",").map(x=>x===""?null:+x),b7:cg.b7||{},b30:cg.b30||{}}:null;
       try{window.LBX=lt&&lt.bx?JSON.parse(lt.bx):{};window.LBXF=lt&&lt.bxf?JSON.parse(lt.bxf):{};window.LBXD=lt&&lt.date}catch(e){window.LBX={};window.LBXF={}}
       if(lt&&lt.date&&docs.length&&docs[docs.length-1].date===lt.date){const L=docs[docs.length-1];for(const k in lt){if(k!=="cm"&&k!=="bx"&&k!=="date"&&!(k in L))L[k]=lt[k]}if(lt.cm)L.cr=lt.cm;}
-      FCARD=null;FCARDP=null;SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
+      FCARD=null;FCARDP=null;for(const k in FSH)delete FSH[k];SNKH={};SNKHP=Promise.resolve(SNKH);FLEAI=null;FLEAIP=null;
     }
     DATES=docs.map(d=>d.date);
     for(const f of FIELDS) SER[f]=docs.map(d=>d[f]!=null?parseCsv(d[f]):null);
