@@ -1614,7 +1614,7 @@ function tvChart(cv,o){
   if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)&&/^\d{4}-\d\d-\d\d$/.test(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
     if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.time,x.value]))}}
   SL.forEach(x=>{
-    x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2,lineType:(LW.LineType&&LW.LineType.Curved)||0,pointMarkersVisible:true,pointMarkersRadius:3,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
+    x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2,lineType:0,pointMarkersVisible:true,pointMarkersRadius:3,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
       :ch.addAreaSeries({lineColor:x.color,topColor:hx(x.color,.32),bottomColor:hx(x.color,.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,priceFormat:pf});
     x.s.setData(x.pts);x.map=new Map(x.pts.map(p=>[p.time,p.value]))});
   if(multi)ch.priceScale("left").applyOptions({});
