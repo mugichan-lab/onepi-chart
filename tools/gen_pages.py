@@ -212,30 +212,124 @@ def main():
         d = P("pack", pk); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w").write(page("%s カード相場一覧｜むぎチャート" % setn, "%sのカード%d種類の最新相場を高い順に。毎日更新。" % (setn, len(L2)), "/pack/%s/" % pk, body))
         urls.append(("/pack/%s/" % pk, last))
-    # 今日の値上がりランキング（Xの投稿用）
-    if days and len(days) >= 2:
-        seen = set(); rank = []
-        for c in sorted([c for c in cards if c["ki"] >= 0 and (price.get(c["uid"]) or 0) >= 1000], key=lambda c: -(change(series(days, c["ki"]), 7, c["ki"]) or -999)):
-            if c["ki"] in seen: continue
-            x = change(series(days, c["ki"]), 7, c["ki"])
-            if x is None or x <= 0: break
-            seen.add(c["ki"]); rank.append((c, x))
-            if len(rank) >= 5: break
-        if rank:
-            ogp = make_rank_image(last, rank, price)
-            body = "<h1>%s のワンピカ値上がりランキング</h1><p class=sub>7日間の値上がり率（全ショップの中央値、相場1,000円以上）</p><table>%s</table><a class=cta href=\"/\">むぎチャートで相場を見る</a>" % (
-                last.replace("-", "/"), "".join('<tr><td>%d位 <a href="/card/%s/">%s</a><br><small style="color:#a9a3c9">%s</small></td><td class=r><span class=up>%+.1f%%</span><br>%s</td></tr>' % (i + 1, E(c["uid"]), E(c["name"]), E(c["id"]), x, yen(price.get(c["uid"]))) for i, (c, x) in enumerate(rank)))
-            d = P("daily", last); os.makedirs(d, exist_ok=True)
-            open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ値上がりランキング｜むぎチャート" % last.replace("-", "/"), "7日間で値上がりしたワンピースカードTOP5。1位は%s（%+.1f%%）。" % (rank[0][0]["name"], rank[0][1]), "/daily/%s/" % last, body, ogp, "summary_large_image"))
-            json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "top": [{"name": c["name"], "id": c["id"], "pct": round(x, 1), "price": price.get(c["uid"])} for c, x in rank]},
-                      open(P("daily", "latest.json"), "w"), ensure_ascii=False)
-            urls.append(("/daily/%s/" % last, last))
+    # 今日のワンピカ指数（Xの投稿用）
+    ix = index_series(cards, days)
+    if ix and len(ix[0]) >= 2:
+        D, V = ix; lastv = V[-1]
+        def ago(n):
+            t = (datetime.date.fromisoformat(D[-1]) - datetime.timedelta(days=n)).isoformat()
+            r = None
+            for d, v in zip(D, V):
+                if d <= t: r = v
+                else: break
+            return r
+        def pc(n):
+            o = ago(n); return None if not o else (lastv - o) / o * 100
+        p1, p30 = pc(1), pc(30); p365 = pc(365) if pc(365) is not None else pc(99999)
+        trend = ""
+        if p30 is not None:
+            flat = abs(p30) < 2
+            if p365 is None: trend = "直近30日は横ばい。" if flat else ("直近30日は上昇。" if p30 > 0 else "直近30日は下落。")
+            elif p365 >= 0: trend = "長期では上昇、直近30日は横ばい。" if flat else ("長期・短期ともに上昇トレンド。" if p30 > 0 else "長期では上昇、直近30日は調整局面。")
+            else: trend = "長期では下落、直近30日は横ばい。" if flat else ("長期では下落、直近30日は反発の動き。" if p30 > 0 else "長期・短期ともに下落傾向。")
+        ogp = make_index_image(D, V, p1, p30, p365, trend)
+        fmt = lambda p: "—" if p is None else "%+.1f%%" % p
+        body = "<h1>%s のワンピカ指数</h1><div class=price>%s</div><p class=chg>前日 %s　30日 %s　1年 %s</p><p><b>%s</b></p><p class=sub>販売価格が高い上位100枚の平均価格を、ワンピースカード市場全体の動きを表す指数として毎日記録しています。</p>%s<a class=cta href=\"/#index\">指数チャートを見る</a>" % (
+            last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), fmt(p365), E(trend), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
+        d = P("daily", last); os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%s（前日%s・30日%s）。%s" % (last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
+        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "index": {"value": round(lastv), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
+                  open(P("daily", "latest.json"), "w"), ensure_ascii=False)
+        urls.append(("/daily/%s/" % last, last))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += ["<url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SITE, u, d) for u, d in urls]
     sm.append("</urlset>")
     open(P("sitemap.xml"), "w").write("\n".join(sm))
     open(P("robots.txt"), "w").write("User-agent: *\nAllow: /\nDisallow: /secure/\nDisallow: /tools/\nSitemap: %s/sitemap.xml\n" % SITE)
     print("pages", n, "packs", len(bypack), "urls", len(urls))
+
+
+def index_series(cards, days):
+    """サイトの指数と同じ計算：最新日の相場上位100枚の平均（欠けた日は前の値・最初の値で補う）＋過去分（index_hist.json を換算）"""
+    if not days: return None
+    last = days[-1][1]; seen = {}
+    for c in cards:
+        k = c["ki"]
+        if k >= 0 and k < len(last) and last[k] is not None and k not in seen: seen[k] = last[k]
+    mem = sorted(seen, key=lambda k: -seen[k])[:100]
+    if not mem: return None
+    sers = []
+    for k in mem:
+        a = [v[k] if k < len(v) else None for _, v in days]; lv = None
+        for i in range(len(a)):
+            if a[i] is None: a[i] = lv
+            else: lv = a[i]
+        f = next((x for x in a if x is not None), 0)
+        sers.append([x if x is not None else f for x in a])
+    D = [d for d, _ in days]; V = [sum(s[i] or 0 for s in sers) / len(mem) for i in range(len(D))]
+    try:
+        h = json.load(open(P("data", "index_hist.json"))); hm = dict(zip(h["dates"], h["vals"]))
+        rs = sorted(V[i] / hm[d] for i, d in enumerate(D) if hm.get(d) and V[i])
+        r = rs[len(rs) // 2] if rs else 1
+        old = [(d, v * r) for d, v in zip(h["dates"], h["vals"]) if d < D[0]]
+        D = [d for d, _ in old] + D; V = [v for _, v in old] + V
+    except Exception:
+        pass
+    return D, V
+
+
+def make_index_image(D, V, p1, p30, p365, trend):
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except Exception:
+        return None
+    fb = "/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc"; fr = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
+    if not (os.path.exists(fb) and os.path.exists(fr)):
+        return None
+    F = lambda p, s: ImageFont.truetype(p, s, index=0)
+    W, H = 1200, 675; G = (22, 163, 74)
+    im = Image.new("RGB", (W, H), "#ffffff"); g = ImageDraw.Draw(im)
+    g.rectangle([0, 0, W, 8], fill=G)
+    try:
+        dog = Image.open(P("img", "app-180.png")).convert("RGBA").resize((60, 60)); im.paste(dog, (48, 36), dog)
+    except Exception:
+        pass
+    last = D[-1]; dt = datetime.date.fromisoformat(last)
+    g.text((122, 36), "むぎチャート", font=F(fr, 24), fill="#16a34a")
+    g.text((122, 62), "%d/%d のワンピカ指数" % (dt.month, dt.day), font=F(fb, 38), fill="#1c1f2a")
+    g.text((48, 128), "¥{:,}".format(round(V[-1])), font=F(fb, 84), fill="#1c1f2a")
+    cx = 48
+    for lab, p in (("前日", p1), ("30日", p30), ("1年", p365)):
+        g.text((cx, 238), lab, font=F(fr, 22), fill="#6b7280")
+        col = "#6b7280" if p is None else ("#e0353f" if p > 0 else "#1d7fc4" if p < 0 else "#6b7280")
+        g.text((cx, 264), "—" if p is None else "%+.1f%%" % p, font=F(fb, 34), fill=col)
+        cx += 190
+    if trend:
+        g.text((W - 48, 150), trend, font=F(fb, 30), fill="#1c1f2a", anchor="ra")
+        g.text((W - 48, 196), "高額上位100枚の平均価格", font=F(fr, 20), fill="#6b7280", anchor="ra")
+    # 直近1年の推移
+    pts = list(zip(D, V))[-365:]
+    x0, y0, x1, y1 = 48, 330, W - 48, H - 70
+    vs = [v for _, v in pts]; lo, hi = min(vs), max(vs)
+    if hi == lo: hi = lo + 1
+    pad = (hi - lo) * .08; lo -= pad; hi += pad
+    n = len(pts)
+    xy = [(x0 + (x1 - x0) * i / max(1, n - 1), y1 - (y1 - y0) * (v - lo) / (hi - lo)) for i, (_, v) in enumerate(pts)]
+    for k in range(4):
+        yy = y0 + (y1 - y0) * k / 3; g.line([(x0, yy), (x1, yy)], fill="#eef0f4", width=1)
+    ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); go = ImageDraw.Draw(ov)
+    go.polygon(xy + [(x1, y1), (x0, y1)], fill=G + (38,))
+    im.paste(ov, (0, 0), ov); g = ImageDraw.Draw(im)
+    g.line(xy, fill=G, width=4, joint="curve")
+    ex, ey = xy[-1]; g.ellipse([ex - 7, ey - 7, ex + 7, ey + 7], fill=G, outline="#ffffff", width=3)
+    g.text((x0, y1 + 12), pts[0][0].replace("-", "/"), font=F(fr, 18), fill="#9ca3af")
+    g.text((x1, y1 + 12), pts[-1][0].replace("-", "/"), font=F(fr, 18), fill="#9ca3af", anchor="ra")
+    g.text((W // 2, H - 26), "mugi-chart.com", font=F(fr, 22), fill="#16a34a", anchor="mm")
+    os.makedirs(P("img", "daily"), exist_ok=True)
+    fp = P("img", "daily", "ix-" + last + ".png")
+    im.save(fp, optimize=True)
+    import hashlib
+    return SITE + "/img/daily/ix-%s.png?v=%s" % (last, hashlib.md5(open(fp, "rb").read()).hexdigest()[:8])
 
 
 def make_rank_image(last, rank, price):

@@ -1316,7 +1316,7 @@ function renderIndex(){
   ${n?`<div class="ixs"><div class="ixm"><span>最新指数</span><b>${yen(Math.round(last))}</b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
   <div class="panel ixp"><div class="ctabs"><span class="seg">${[[7,"7D"],[30,"1M"],[90,"3M"],[180,"6M"],[365,"1Y"],[730,"2Y"],[9999,"Max"]].map(([d,l])=>`<button class="btn ${IXR===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
   ${n>=2?`<div class="chartwrap"><canvas id="ic"></canvas></div>`:`<div class="empty">指数チャートは2日分以上のデータがたまると表示されます</div>`}
-  ${S.nh?`<p class="foot" style="margin:10px 4px 0">${esc(DATES[0]||"")}より前は、スニーカーダンクの取引相場（状態A）から同じ方法（その時点の高額上位100枚の平均）で算出し、カードラッシュの販売価格の水準に換算した参考値です。</p>`:""}</div>
+</div>
   <h3 class="sh">指数の算出対象カード（${IDX.members.length}枚）</h3>
   <div class="rel">${IDX.members.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
