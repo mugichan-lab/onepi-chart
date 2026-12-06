@@ -1593,14 +1593,16 @@ function tvChart(cv,o){
   let U=[...new Set(SL.flatMap(x=>x.pts.map(p=>p.time)))].sort();if(U.length<2)return null;
   // 複数系列：日付を等間隔（実際の時間どおり）に並べ、点と点を行き過ぎない曲線（単調3次補間）でつなぐ
   const dIdx=d=>Math.round(Date.parse(d+"T00:00:00Z")/864e5),dStr=n=>new Date(n*864e5).toISOString().slice(0,10);
-  if(multi){const a=dIdx(U[0]),b=dIdx(U[U.length-1]);if(b-a<=4000){U=[];for(let k=a;k<=b;k++)U.push(dStr(k))}}
+  let SUB=1;
+  if(multi){const a=dIdx(U[0]),b=dIdx(U[U.length-1]),sp=b-a;SUB=sp<=60?12:sp<=200?6:sp<=800?2:1;U=[];for(let k=a;k<=b;k++)for(let j=0;j<(k<b?SUB:1);j++)U.push(k*86400+Math.round(j*86400/SUB))}
+  const tKey=d=>multi?dIdx(d)*86400:d;
   const mono=(P)=>{// Fritsch–Carlson
-    const n=P.length,x=P.map(p=>dIdx(p.time)),y=P.map(p=>p.value),out=new Map();if(n<2){if(n)out.set(P[0].time,y[0]);return out}
+    const n=P.length,x=P.map(p=>dIdx(p.time)),y=P.map(p=>p.value),out=new Map();if(n<2){if(n)out.set(x[0]*86400,y[0]);return out}
     const dx=[],m=[],t=new Array(n);for(let i=0;i<n-1;i++){dx[i]=x[i+1]-x[i];m[i]=(y[i+1]-y[i])/dx[i]}
     t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
     for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=0;t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;if(h>9){const k=3/Math.sqrt(h);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}
-    for(let i=0;i<n-1;i++){const h=dx[i];for(let k=0;k<h;k++){const s=k/h,s2=s*s,s3=s2*s;out.set(dStr(x[i]+k),(2*s3-3*s2+1)*y[i]+(s3-2*s2+s)*h*t[i]+(-2*s3+3*s2)*y[i+1]+(s3-s2)*h*t[i+1])}}
-    out.set(P[n-1].time,y[n-1]);return out};
+    for(let i=0;i<n-1;i++){const h=dx[i],H=h*SUB;for(let k=0;k<H;k++){const s=k/H,s2=s*s,s3=s2*s;out.set(x[i]*86400+Math.round(k*86400/SUB),(2*s3-3*s2+1)*y[i]+(s3-2*s2+s)*h*t[i]+(-2*s3+3*s2)*y[i+1]+(s3-s2)*h*t[i+1])}}
+    out.set(x[n-1]*86400,y[n-1]);return out};
   const pts=prim.pts,last={time:U[U.length-1]};
   const wrap=cv.parentElement;wrap.classList.add("tvw");if(multi)wrap.classList.add("tvmul");wrap.style.height="auto";
   wrap.innerHTML=(multi?`<div class="tvchips">${SL.map((x,i)=>`<button type="button" class="tvchip ${x.on?"on":""}" data-i="${i}" style="--c:${x.color}">${esc(x.label)}</button>`).join("")}</div>`:`<div class="tvlg"><span class="tvd"></span><b class="tvv"></b><span class="tvc"></span></div>`)+
@@ -1610,7 +1612,9 @@ function tvChart(cv,o){
   const col=prim.color||"#16a34a",hx=(c,a)=>{const n=Math.round(a*255).toString(16).padStart(2,"0");return c.length===7?c+n:c};
   const base={autoSize:true,layout:{background:{type:"solid",color:"transparent"},textColor:"#6b7280",fontSize:11,fontFamily:'system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif'},
     localization:{locale:"ja-JP",priceFormatter:fmt,dateFormat:"yyyy/MM/dd"}};
-  const tick=(t)=>{const s=typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");return s.slice(5,7)==="01"&&s.slice(8)==="01"?s.slice(0,4)+"年":s.slice(8)==="01"?(+s.slice(5,7))+"月":(+s.slice(5,7))+"/"+(+s.slice(8))};
+  const t2s=t=>typeof t==="number"?new Date(t*1000).toISOString().slice(0,10):typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");
+  if(multi)base.localization.timeFormatter=t=>t2s(t).replace(/-/g,"/");
+  const tick=(t)=>{const s=t2s(t);return s.slice(5,7)==="01"&&s.slice(8)==="01"?s.slice(0,4)+"年":s.slice(8)==="01"?(+s.slice(5,7))+"月":(+s.slice(5,7))+"/"+(+s.slice(8))};
   const ch=LW.createChart(m,Object.assign({},base,{grid:{vertLines:{color:"rgba(20,28,45,.06)"},horzLines:{color:"rgba(20,28,45,.07)"}},
     rightPriceScale:{visible:!multi,borderVisible:false,scaleMargins:{top:.1,bottom:(o.vol||o.volDates)?.24:.06}},
     leftPriceScale:{visible:multi,borderVisible:false,scaleMargins:{top:.08,bottom:o.volDates?.04:.04}},
@@ -1621,14 +1625,14 @@ function tvChart(cv,o){
   // 売れた件数などの棒（灰色）
   let vm=null,vs=null;
   const VD=o.volDates?o.volDates.map((d,i)=>[d,o.volValues[i]]):o.vol?o.dates.map((d,i)=>[d,o.vol[i]]):[];
-  if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)&&/^\d{4}-\d\d-\d\d$/.test(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
-    if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.time,x.value]))}}
+  if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&/^\d{4}-\d\d-\d\d$/.test(d)&&T.has(tKey(d))).map(([d,v])=>({d,time:tKey(d),value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
+    if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.d,x.value]));vd.forEach(x=>delete x.d)}}
   SL.forEach(x=>{
     x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2.5,lineType:0,pointMarkersVisible:false,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
       :ch.addAreaSeries({lineColor:x.color,topColor:hx(x.color,.32),bottomColor:hx(x.color,.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,priceFormat:pf});
     x.map=new Map(x.pts.map(p=>[p.time,p.value]));
     if(multi){x.curve=mono(x.pts);x.s.setData(U.map(d=>x.curve.has(d)?{time:d,value:x.curve.get(d)}:{time:d}));
-      x.s.setMarkers(x.pts.map(p=>({time:p.time,position:"inBar",shape:x.shape||"circle",color:x.color,size:.6})))}
+      x.s.setMarkers(x.pts.map(p=>({time:tKey(p.time),position:"inBar",shape:x.shape||"circle",color:x.color,size:.4})))}
     else x.s.setData(x.pts)});
   if(multi)ch.priceScale("left").applyOptions({});
   const tstr=t=>typeof t==="string"?t:t.year+"-"+String(t.month).padStart(2,"0")+"-"+String(t.day).padStart(2,"0");
@@ -1641,9 +1645,9 @@ function tvChart(cv,o){
   }else{
     // 縦線の位置に、表示中の系列ごとの値を色付きのラベルで出す
     let raf=0,lastPr=null;const nodes=[];
-    const draw=()=>{raf=0;const pr=lastPr;if(!pr||!pr.time||!pr.point){nodes.forEach(n=>n.style.opacity="0");return}const t=tstr(pr.time),W=m.clientWidth,H=m.clientHeight;
+    const draw=()=>{raf=0;const pr=lastPr;if(!pr||!pr.time||!pr.point){nodes.forEach(n=>n.style.opacity="0");return}const t=pr.time,td=t2s(t),W=m.clientWidth,H=m.clientHeight;
       const L=[];SL.forEach(x=>{if(!x.on)return;const v=x.curve?x.curve.get(t):x.map.get(t);if(v==null)return;const y=x.s.priceToCoordinate(v);if(y==null)return;L.push({y,txt:x.label+": "+fmt(Math.round(v/10)*10),c:x.color})});
-      if(vm&&vm.has(t))L.push({y:H-44,txt:(o.volLabel||"売れた件数")+": "+vm.get(t),c:"#6b7280"});
+      if(vm&&vm.has(td))L.push({y:H-44,txt:(o.volLabel||"売れた件数")+": "+vm.get(t),c:"#6b7280"});
       L.sort((a,b)=>a.y-b.y);for(let i=1;i<L.length;i++)if(L[i].y-L[i-1].y<24)L[i].y=L[i-1].y+24;
       const right=pr.point.x>W*.6;
       while(nodes.length<L.length){const n=document.createElement("span");n.className="tvpill";pills.appendChild(n);nodes.push(n)}
@@ -1655,8 +1659,8 @@ function tvChart(cv,o){
   }
   // 期間
   let anim=0;const N=U.length;
-  const target=days=>{if(!days||days>=9999)return {from:-.5,to:N-.5};const t=new Date(last.time);t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10);
-    let i=U.findIndex(d=>d>=from);if(i<0)i=0;return {from:i-.5,to:N-.5}};
+  const target=days=>{if(!days||days>=9999)return {from:-.5,to:N-.5};const t=new Date(t2s(last.time));t.setDate(t.getDate()-days);const from=t.toISOString().slice(0,10),fk=tKey(from);
+    let i=U.findIndex(d=>d>=fk);if(i<0)i=0;return {from:i-.5,to:N-.5}};
   const setRange=(days,smooth)=>{const T=target(days),ts=ch.timeScale();cancelAnimationFrame(anim);
     const r0=ts.getVisibleLogicalRange();
     if(!smooth||!r0||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){ts.setVisibleLogicalRange(T);return}
@@ -1667,7 +1671,7 @@ function tvChart(cv,o){
   const mi=LW.createChart(nv,Object.assign({},base,{layout:Object.assign({},base.layout,{attributionLogo:false}),grid:{vertLines:{visible:false},horzLines:{visible:false}},rightPriceScale:{visible:false},leftPriceScale:{visible:false},timeScale:{visible:false,fixLeftEdge:true,fixRightEdge:true},
     crosshair:{vertLine:{visible:false,labelVisible:false},horzLine:{visible:false,labelVisible:false}},handleScroll:false,handleScale:false}));
   const ms=mi.addAreaSeries({lineColor:"#9ca3af",topColor:"rgba(156,163,175,.28)",bottomColor:"rgba(156,163,175,.03)",lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-  {const pm=prim.map,md=[];let lv=null;U.forEach(d=>{const v=pm.get(d);if(v!=null)lv=v;md.push(lv==null?{time:d}:{time:d,value:lv})});ms.setData(md)}
+  {const pm=multi?prim.curve:prim.map,md=[];let lv=null;U.forEach(d=>{const v=pm.get(d);if(v!=null)lv=v;md.push(lv==null?{time:d}:{time:d,value:lv})});ms.setData(md)}
   const place=()=>{const r=ch.timeScale().getVisibleLogicalRange();if(!r)return;const W=nv.clientWidth;
     const X=l=>(Math.max(-.5,Math.min(N-.5,l))+.5)/N*W;let a=X(r.from),b=X(r.to);a=Math.max(0,a);b=Math.min(W,b);if(b-a<14){const c=(a+b)/2;a=c-7;b=c+7}
     win.style.left=a+"px";win.style.width=(b-a)+"px"};
