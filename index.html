@@ -1626,7 +1626,8 @@ function tvChart(cv,o){
   let vm=null,vs=null;
   const VD=o.volDates?o.volDates.map((d,i)=>[d,o.volValues[i]]):o.vol?o.dates.map((d,i)=>[d,o.vol[i]]):[];
   if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&/^\d{4}-\d\d-\d\d$/.test(d)&&T.has(tKey(d))).map(([d,v])=>({d,time:tKey(d),value:+v,color:multi?"rgba(156,163,175,.24)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
-    if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.d,x.value]));vd.forEach(x=>delete x.d)}}
+    if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.78:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.d,x.value]));vd.forEach(x=>delete x.d);
+      if(multi&&SUB>2){const w=Math.max(1,Math.floor(SUB*.35)),st=86400/SUB,add=[];vd.forEach(b=>{for(let j=-w;j<=w;j++)if(j)add.push({time:b.time+Math.round(j*st),value:b.value,color:b.color})});const T2=new Set(U);vs.setData(vd.concat(add.filter(a=>T2.has(a.time))).sort((a,b)=>a.time-b.time))}}}
   SL.forEach(x=>{
     x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2.5,lineType:0,pointMarkersVisible:false,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
       :ch.addAreaSeries({lineColor:x.color,topColor:hx(x.color,.32),bottomColor:hx(x.color,.02),lineWidth:2,priceLineVisible:false,lastValueVisible:true,crosshairMarkerRadius:4,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,priceFormat:pf});
