@@ -1585,7 +1585,7 @@ function tvChart(cv,o){
   try{
   const fmt=o.fmt||(v=>yen(Math.round(v)));
   const multi=!!o.series;
-  const toPts=(dates,values)=>{const p=[],seen=new Set();dates.forEach((d,i)=>{const v=values[i];if(v==null||isNaN(v)||seen.has(d))return;seen.add(d);p.push({time:d,value:+v})});return p.sort((a,b)=>a.time<b.time?-1:1)};
+  const toPts=(dates,values)=>{const p=[],seen=new Set();dates.forEach((d,i)=>{const v=values[i];if(v==null||isNaN(v)||seen.has(d)||!/^\d{4}-\d\d-\d\d$/.test(d||""))return;seen.add(d);p.push({time:d,value:+v})});return p.sort((a,b)=>a.time<b.time?-1:1)};
   let SL=(o.series||[{label:o.label||"",color:o.color||"#16a34a",dates:o.dates,values:o.values,on:true}]).map(x=>Object.assign({},x,{pts:toPts(x.dates,x.values)})).filter(x=>x.pts.length>=1);
   if(!SL.length)return null;
   if(multi&&!SL.some(x=>x.on))SL[0].on=true;
@@ -1611,7 +1611,7 @@ function tvChart(cv,o){
   // 売れた件数などの棒（灰色）
   let vm=null,vs=null;
   const VD=o.volDates?o.volDates.map((d,i)=>[d,o.volValues[i]]):o.vol?o.dates.map((d,i)=>[d,o.vol[i]]):[];
-  if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.32)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
+  if(VD.length){const T=new Set(U),vd=VD.filter(([d,v])=>v!=null&&v>0&&T.has(d)&&/^\d{4}-\d\d-\d\d$/.test(d)).map(([d,v])=>({time:d,value:+v,color:multi?"rgba(156,163,175,.32)":"rgba(29,155,216,.28)"})).sort((a,b)=>a.time<b.time?-1:1);
     if(vd.length){vs=ch.addHistogramSeries({priceScaleId:"vol",priceFormat:{type:"volume"},lastValueVisible:false,priceLineVisible:false});ch.priceScale("vol").applyOptions({scaleMargins:{top:multi?.72:.8,bottom:0}});vs.setData(vd);vm=new Map(vd.map(x=>[x.time,x.value]))}}
   SL.forEach(x=>{
     x.s=multi?ch.addLineSeries({color:x.color,lineWidth:2,lineType:(LW.LineType&&LW.LineType.Curved)||0,pointMarkersVisible:true,pointMarkersRadius:3,priceScaleId:"left",lastValueVisible:false,priceLineVisible:false,crosshairMarkerRadius:5,crosshairMarkerBorderColor:"#fff",crosshairMarkerBackgroundColor:x.color,visible:!!x.on,priceFormat:pf})
@@ -2110,7 +2110,7 @@ function renderCardV2(uid,free){
   if(!free&&c.ki>=0&&DET.f==="sa"&&SNKH){const m=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const v=SER.sa[i]?SER.sa[i][c.ki]:null;if(v!=null)m.set(d,v)});
     const ds=[...m.keys()].sort();if(ds.length){const cut=new Date(Date.now()-DET.range*864e5).toISOString().slice(0,10);const use=ds.filter(d=>DET.range>=9999||d>=cut);snkSer={lab:use.map(d=>d.slice(2).replace(/-/g,"/")),val:use.map(d=>m.get(d))}}}
   if(c.ki>=0&&(nd>=2||snkSer)&&document.getElementById("pc")){
-    const sold=tcgSold(c),byD={};sold.forEach(x=>{(byD[x.d]=byD[x.d]||[]).push(x.p)});
+    const sold=tcgSold(c),byD={};sold.forEach(x=>{if(/^\d{4}-\d\d-\d\d$/.test(x.d||""))(byD[x.d]=byD[x.d]||[]).push(x.p)});
     const sd=Object.keys(byD).sort(),med=a=>{a=a.slice().sort((x,y)=>x-y);const k=a.length>>1;return a.length%2?a[k]:(a[k-1]+a[k])/2};
     const snk=()=>{if(!SNKH)return [DATES,series(c,"sa")];const mm=new Map((SNKH[KEYS[c.ki]]||[]));DATES.forEach((d,i)=>{const x=SER.sa[i]?SER.sa[i][c.ki]:null;if(x!=null)mm.set(d,x)});const k=[...mm.keys()].sort();return [k,k.map(d=>mm.get(d))]};
     const ON=new Set(DET.on||(free?["cm","fs"]:["cm","ua","cp","fs"]));
