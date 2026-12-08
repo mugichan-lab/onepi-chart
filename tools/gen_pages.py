@@ -117,11 +117,11 @@ def spark(ser, w=640, h=180):
     n = len(ser) - 1 or 1
     xy = [(i / n * w, h - 8 - (v - mn) / r * (h - 16)) for i, v in pts]
     d = "M" + " L".join("%.1f %.1f" % p for p in xy)
-    return ('<svg viewBox="0 0 %d %d" preserveAspectRatio="none" class="sp"><path d="%s L%.1f %d L%.1f %d Z" fill="rgba(255,95,168,.18)"/>'
-            '<path d="%s" fill="none" stroke="#ff7ab6" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>') % (w, h, d, xy[-1][0], h, xy[0][0], h, d)
+    return ('<svg viewBox="0 0 %d %d" preserveAspectRatio="none" class="sp"><path d="%s L%.1f %d L%.1f %d Z" fill="rgba(22,163,74,.14)"/>'
+            '<path d="%s" fill="none" stroke="#16a34a" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>') % (w, h, d, xy[-1][0], h, xy[0][0], h, d)
 
 
-CSS = """*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#1c1f2a;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6}
+CSS = """ol.steps li{margin:0 0 12px}ul.mem{columns:2;padding-left:18px;font-size:14px}ul.mem small{color:#6b7280}code{background:#f1f3f6;padding:2px 6px;border-radius:6px;font-size:13px;word-break:break-all}.lead{font-size:16px}.price small{font-size:.45em;color:#6b7280;margin-left:4px}h3{font-size:16px;margin:18px 0 4px}*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#1c1f2a;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;line-height:1.6}
 a{color:#12804c}header{border-top:3px solid #16a34a;display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #e5e7ee;background:#fff}header a{display:flex;align-items:center;gap:8px;color:#1c1f2a;text-decoration:none;font-weight:900}header img{width:32px;height:32px;border-radius:8px}
 main{max-width:920px;margin:0 auto;padding:16px 18px 60px}.crumb{font-size:12px;color:#6b7280}.crumb a{color:#6b7280}
 .hero{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:center;margin:14px 0;padding:20px;border-radius:18px;background:#fff;border:1px solid #e5e7ee;box-shadow:0 1px 3px rgba(20,28,45,.06)}
@@ -217,7 +217,14 @@ def main():
         open(os.path.join(d, "index.html"), "w").write(page("%s カード相場一覧｜むぎチャート" % setn, "%sのカード%d種類の最新相場を高い順に。毎日更新。" % (setn, len(L2)), "/pack/%s/" % pk, body))
         urls.append(("/pack/%s/" % pk, last))
     # 今日のワンピカ指数（Xの投稿用）
-    ix = index_series(cards, days)
+    import importlib.util
+    _sp = importlib.util.spec_from_file_location("index2", P("tools", "index2.py")); index2 = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(index2)
+    ixr = index2.compute(ROOT)
+    if ixr:
+        json.dump(ixr, open(P("data", "pub", "ix.json"), "w"), ensure_ascii=False, separators=(",", ":"))
+        ix = (ixr["dates"], ixr["vals"])
+    else:
+        ix = None
     if ix and len(ix[0]) >= 2:
         D, V = ix; lastv = V[-1]
         def ago(n):
@@ -238,14 +245,16 @@ def main():
             else: trend = "長期では下落、直近30日は横ばい。" if flat else ("長期では下落、直近30日は反発の動き。" if p30 > 0 else "長期・短期ともに下落傾向。")
         ogp = make_index_image(D, V, p1, p30, p365, trend)
         fmt = lambda p: "—" if p is None else "%+.1f%%" % p
-        body = "<h1>%s のワンピカ指数</h1><div class=price>%s</div><p class=chg>前日 %s　30日 %s　1年 %s</p><p><b>%s</b></p><p class=sub>販売価格が高い上位100枚の平均価格を、ワンピースカード市場全体の動きを表す指数として毎日記録しています。</p>%s<a class=cta href=\"/#index\">指数チャートを見る</a>" % (
-            last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), fmt(p365), E(trend), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
+        body = "<h1>%s のワンピカ指数</h1><div class=price>%s<small>pt</small></div><p class=chg>前日 %s　30日 %s　1年 %s</p><p><b>%s</b></p><p class=sub>人気・高額カード100枚の美品の相場の値動きを、1枚ずつ同じ重みで平均した指数です（%sを1,000ptとして毎日記録）。<a href=\"/index/about/\">計算方法と、この方法を選んだ理由</a></p>%s<a class=cta href=\"/#index\">指数チャートを見る</a>" % (
+            last.replace("-", "/"), "{:,.2f}".format(lastv), fmt(p1), fmt(p30), fmt(p365), E(trend), D[0].replace("-", "/"), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
         d = P("daily", last); os.makedirs(d, exist_ok=True)
-        open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%s（前日%s・30日%s）。%s" % (last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
+        open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%spt（前日%s・30日%s）。%s" % (last.replace("-", "/"), "{:,.2f}".format(lastv), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
         write_x_attach(last, D, V, p1, p30, p365, trend)
-        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv), "d1y": None if ago(1) is None else round(lastv) - round(ago(1)), "d1p": None if p1 is None else round(p1, 2), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
+        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv, 2), "unit": "pt", "d1y": None if ago(1) is None else round(lastv - ago(1), 2), "d1p": None if p1 is None else round(p1, 2), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
                   open(P("daily", "latest.json"), "w"), ensure_ascii=False)
         urls.append(("/daily/%s/" % last, last))
+        write_about(ixr, cards, last, D, V)
+        urls.append(("/index/about/", last))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += ["<url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SITE, u, d) for u, d in urls]
     sm.append("</urlset>")
@@ -294,7 +303,7 @@ let lo=Math.min(...v,...dn.filter(x=>x!=null)),hi=Math.max(...v,...up.filter(x=>
 const st=(()=>{const r=(hi-lo)/5,p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p})();
 const X=i=>x0+(x1-x0)*i/Math.max(1,n-1),Y=a=>y1-(y1-y0)*(a-lo)/(hi-lo);
 g.font='16px '+F;g.textBaseline='middle';g.textAlign='left';
-for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st){const y=Y(t);g.strokeStyle='#e9ece4';g.lineWidth=1;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();g.fillStyle='#7c8577';g.fillText(t>=10000?(t/10000).toLocaleString('ja-JP',{maximumFractionDigits:1})+'万':t.toLocaleString('ja-JP'),x1+12,y)}
+for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st){const y=Y(t);g.strokeStyle='#e9ece4';g.lineWidth=1;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();g.fillStyle='#7c8577';g.fillText(t.toLocaleString('ja-JP'),x1+12,y)}
 g.textAlign='center';g.textBaseline='top';for(const [i,l] of P.ticks){const x=X(i);g.strokeStyle='#eef1ea';g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.fillStyle='#7c8577';g.font=(l.includes('年')?'bold ':'')+'16px '+F;g.fillText(l,x,y1+12)}
 g.strokeStyle='#cfd5c8';g.beginPath();g.moveTo(x0,y1);g.lineTo(x1,y1);g.stroke();
 const seg=(arr,move)=>{let s=false;arr.forEach((a,i)=>{if(a==null){s=false;return}if(!s){g.moveTo(X(i),Y(a));s=true}else g.lineTo(X(i),Y(a))})};
@@ -304,10 +313,10 @@ g.setLineDash([6,5]);g.strokeStyle='rgba(22,163,74,.55)';g.beginPath();seg(mid);
 g.lineWidth=3;g.lineJoin='round';g.strokeStyle=G;g.beginPath();v.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.stroke();
 const ex=X(n-1),ey=Y(v[n-1]);g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle=G;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
 // 最新値ラベル
-g.font='bold 16px '+F;const lt=v[n-1].toLocaleString('ja-JP')+'円',lw=g.measureText(lt).width+16;g.fillStyle=G;g.beginPath();g.roundRect?g.roundRect(x1+4,ey-14,Math.max(lw,80),28,6):g.rect(x1+4,ey-14,Math.max(lw,80),28);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(lt,x1+12,ey);
+g.font='bold 16px '+F;const lt=v[n-1].toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2})+'pt',lw=g.measureText(lt).width+16;g.fillStyle=G;g.beginPath();g.roundRect?g.roundRect(x1+4,ey-14,Math.max(lw,80),28,6):g.rect(x1+4,ey-14,Math.max(lw,80),28);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(lt,x1+12,ey);
 // 凡例
 const chip=(x,txt,draw)=>{g.font='15px '+F;const w=g.measureText(txt).width+44;g.fillStyle='#fff';g.strokeStyle='#dfe4d9';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x,18,w,30,7):g.rect(x,18,w,30);g.fill();g.stroke();draw(x+10,33);g.fillStyle='#4b5447';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x+34,33);return x+w+8};
-let lx=28;lx=chip(lx,'ワンピカ指数',(x,y)=>{g.strokeStyle=G;g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y);g.stroke()});
+let lx=28;lx=chip(lx,'ワンピカ指数（美品）',(x,y)=>{g.strokeStyle=G;g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y);g.stroke()});
 lx=chip(lx,'ボリンジャー(20,2)',(x,y)=>{g.fillStyle='rgba(22,163,74,.18)';g.fillRect(x,y-7,16,14);g.strokeStyle='rgba(22,163,74,.6)';g.strokeRect(x,y-7,16,14)});
 // 透かし
 try{const im=new Image();im.src=P.icon;await im.decode();g.globalAlpha=.9;g.drawImage(im,W-250,16,32,32);g.globalAlpha=1}catch(e){}
@@ -336,8 +345,58 @@ def write_x_attach(last, D, V, p1, p30, p365, trend):
     for i, (d, _) in enumerate(pts):
         if i > 0 and d[8:] == "01" or (i == 0 and False):
             m = int(d[5:7]); ticks.append([i, "%s年%d月" % (d[:4], m) if m == 1 else "%d月" % m])
-    data = {"date": last, "value": round(V[-1]), "vals": [round(v) for _, v in pts], "ticks": ticks, "icon": icon}
+    data = {"date": last, "value": round(V[-1]), "vals": [round(v, 2) for _, v in pts], "ticks": ticks, "icon": icon}
     open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
+
+
+def write_about(ixr, cards, last, D, V):
+    """ワンピカ指数の計算方法と、この方法を選んだ理由のページ（/index/about/）"""
+    byk = {}
+    keys = json.load(open(P("tools", "masterkeys.json")))
+    for c in cards:
+        if c["ki"] >= 0 and c["ki"] < len(keys) and keys[c["ki"]] not in byk: byk[keys[c["ki"]]] = c
+    mem = [byk[k] for k in (ixr.get("members") or []) if k in byk]
+    start = D[0].replace("-", "/")
+    li = "".join('<li><a href="/card/%s/">%s</a> <small>%s</small></li>' % (E(c["uid"]), E(c["name"]), E(c["id"])) for c in mem)
+    body = f"""<div class="crumb"><a href="/">ホーム</a> &gt; <a href="/#index">ワンピカ指数</a> &gt; 計算方法</div>
+<h1>ワンピカ指数の計算方法</h1>
+<p class="lead">ワンピカ指数は、<b>人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均した指数</b>です。{start}を<b>1,000pt</b>として、毎日更新しています。最新値は <b>{"{:,.2f}".format(V[-1])}pt</b>（{last.replace("-", "/")}）です。</p>
+{spark([(d, v) for d, v in zip(D[-365:], V[-365:])])}
+<h2>計算の手順</h2>
+<ol class="steps">
+<li><b>カードごとの「美品の相場」を決める</b><br>カードショップの販売価格、スニーカーダンクの取引相場、買取価格に加え、メルカリ・Yahoo!フリマ・ヤフオクで<b>実際に売れた価格</b>を毎日集めます。直近30日に売れた記録が3件以上あるカードは売れた価格の中央値、それ以外はショップなど複数の価格の中央値を、そのカードの相場とします。2026/11/11より前は、スニーカーダンクの状態Aの取引価格を、カードごとに毎日の相場と重なる期間の比率で水準をそろえて使っています。</li>
+<li><b>構成カードを選ぶ（毎月1日に見直し）</b><br>直近30日以内に価格の記録があるカードのうち、相場の高い順に100枚を選びます。選んだカードは翌月1日まで入れ替えません。</li>
+<li><b>同じ重みで値動きを平均する</b><br>選んだ日の価格を基準に、各カードが「基準日の何倍になったか」を計算し、その平均を指数にします。<br><code>指数(t) ＝ 指数(基準日) × 1/T × Σ［カードの価格(t) ÷ カードの価格(基準日)］</code><br>T はその日に価格があるカードの枚数です。</li>
+<li><b>見直しの日は前日の値につなぐ</b><br>構成カードを入れ替えた日も、指数は前日の値から続けます（連鎖方式）。入れ替えによって指数が飛ぶことはありません。</li>
+<li><b>欠けた日・異常値の扱い</b><br>取引の無い日は直前の価格を引き継ぎます（60日まで）。1枚の値動きは基準日の0.2倍〜5倍の範囲に収め、誤った1件の価格で指数が大きく動かないようにしています。相場の計算元を切り替えた日（2026/11/11・2026/12/03）は、その日の値動きを0としてつなぎ直しています。</li>
+</ol>
+<h2>この計算方法を選んだ理由</h2>
+<h3>1. 高額カード1枚に振り回されない</h3>
+<p>価格をそのまま平均すると、値段の高いカードほど指数への影響が大きくなります。たとえば100枚のうち99枚が1万円、1枚が100万円なら、単純平均は19,900円。100万円のカードが20%下がるだけで単純平均は約10%下がりますが、残り99枚は1円も動いていません。<br>ワンピカ指数は各カードの<b>値動き（%）</b>を同じ重みで平均するので、この場合の下落は約0.2%です。「人気カード全体が平均でどれだけ動いたか」をそのまま表します。</p>
+<h3>2. 「今高いカード」を後から過去に当てはめない</h3>
+<p>毎日その時点の上位カードで過去までさかのぼって計算し直すと、今値上がりしているカードの過去の安値が混ざり、過去の上昇が実際より大きく見えます（生存者バイアス）。ワンピカ指数は、その月の初めに選んだカードで計算し、過去の値は書き換えません。</p>
+<h3>3. 実際の取引に近い「美品の相場」で計算する</h3>
+<p>取引の大半は鑑定していない美品です。出品されているだけの価格ではなく、<b>実際に売れた価格</b>を含む複数の情報源の中央値を使うので、強気な出品価格や1件だけの外れ値に左右されにくくなっています。</p>
+<h3>4. 新しい人気カードもきちんと入る</h3>
+<p>毎月構成カードを見直すので、新弾の高額カードもその月から指数に入ります。一方で月の途中では入れ替えないので、日々の値動きは同じカード同士で比べられます。</p>
+<h3>5. 株価指数と同じ考え方</h3>
+<p>基準日比の平均を連鎖でつなぐ方法は、株式の「等ウェイト指数」などで広く使われている考え方です。数字が大きいカードほど重いのではなく、1枚1枚の値動きを公平に扱います。</p>
+<h2>ほかの計算方法との違い</h2>
+<table><tr><th>方法</th><th>特徴</th><th>弱点</th></tr>
+<tr><td>高額上位の単純平均（旧ワンピカ指数）</td><td>計算が分かりやすく、円で表せる</td><td>数枚の高額カードで指数が決まる／毎日構成が変わり過去が書き換わる</td></tr>
+<tr><td>全カードの平均価格</td><td>対象が広い</td><td>安いカードが大量に入り、市場の動きが見えにくい</td></tr>
+<tr><td><b>等ウェイト・連鎖（現在のワンピカ指数）</b></td><td>1枚ずつの値動きを公平に反映／過去が書き換わらない</td><td>値段そのもの（円）ではなくpt表示になる</td></tr></table>
+<h2>注意</h2>
+<p class="sub">指数は相場全体の動きを表す目安で、価格（円）ではありません。各サイトの価格は取得時点のもので、誤りや遅れを含むことがあります。投資・売買の判断はご自身の責任でお願いします。</p>
+<h2>現在の構成カード（{len(mem)}枚・{(ixr.get("rebalanced") or "").replace("-", "/")}選定）</h2>
+<ul class="mem">{li}</ul>
+<h2>更新履歴</h2>
+<p class="sub">2026/12/09　計算方法を変更しました（旧：販売価格が高い上位100枚の単純平均・円表示 → 新：美品・等ウェイト・連鎖方式・pt表示）。過去の値も新しい方法で計算し直しています。</p>
+<a class="cta" href="/#index">指数チャートを見る</a>"""
+    d = P("index", "about"); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, "index.html"), "w").write(page("ワンピカ指数の計算方法｜むぎチャート",
+        "ワンピカ指数（美品・等ウェイト）の計算方法と、この方法を選んだ理由。人気・高額カード100枚の値動きを同じ重みで平均し、毎月構成を見直す連鎖方式の指数です。",
+        "/index/about/", body))
 
 
 def make_index_image(D, V, p1, p30, p365, trend):
@@ -359,7 +418,7 @@ def make_index_image(D, V, p1, p30, p365, trend):
     last = D[-1]; dt = datetime.date.fromisoformat(last)
     g.text((122, 36), "むぎチャート", font=F(fr, 24), fill="#16a34a")
     g.text((122, 62), "%d/%d のワンピカ指数" % (dt.month, dt.day), font=F(fb, 38), fill="#1c1f2a")
-    g.text((48, 128), "¥{:,}".format(round(V[-1])), font=F(fb, 84), fill="#1c1f2a")
+    vt = "{:,.2f}".format(V[-1]); g.text((48, 128), vt, font=F(fb, 84), fill="#1c1f2a"); g.text((58 + g.textlength(vt, font=F(fb, 84)), 176), "pt", font=F(fb, 34), fill="#6b7280")
     cx = 48
     for lab, p in (("前日", p1), ("30日", p30), ("1年", p365)):
         g.text((cx, 238), lab, font=F(fr, 22), fill="#6b7280")
@@ -368,7 +427,7 @@ def make_index_image(D, V, p1, p30, p365, trend):
         cx += 190
     if trend:
         g.text((W - 48, 150), trend, font=F(fb, 30), fill="#1c1f2a", anchor="ra")
-        g.text((W - 48, 196), "高額上位100枚の平均価格", font=F(fr, 20), fill="#6b7280", anchor="ra")
+        g.text((W - 48, 196), "人気・高額100枚の値動き（美品）", font=F(fr, 20), fill="#6b7280", anchor="ra")
     # 直近1年の推移
     pts = list(zip(D, V))[-365:]
     x0, y0, x1, y1 = 48, 330, W - 48, H - 70

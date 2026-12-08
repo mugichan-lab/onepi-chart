@@ -846,6 +846,8 @@ html.vt-f::view-transition-old(root){animation-name:vtOut;animation-duration:.2s
 .tvleg span.off{opacity:.4;text-decoration:line-through}
 .tvleg span.vol{cursor:default}.tvleg span.vol::before{width:10px;height:10px;border-radius:2px;background:rgba(156,163,175,.45)}
 .tvw .tvnav{margin:0 16px 10px}
+.ixm b small,.mhixv small{font-size:.45em;font-weight:800;margin-left:4px;color:var(--sub)}
+.ixab{display:inline-block;margin-left:6px;color:#12804c;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
@@ -1304,8 +1306,11 @@ function buildIndex(){
   IDX={members,vals,weights:members.map(c=>cur(c,"cm")/ (base))};
 }
 let IXR=9999;
-let IXH=null,IXHP=null;const loadIxHist=()=>IXHP||(IXHP=fetch("data/index_hist.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>IXH=j||{dates:[],vals:[]}));
+let IXH=null,IXHP=null;const loadIxHist=()=>IXHP||(IXHP=fetch("data/pub/ix.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>IXH=j||{dates:[],vals:[]}));
+// ワンピカ指数（美品・等ウェイト、pt）。計算は tools/index2.py（毎朝の更新で data/pub/ix.json を作る）
+const ptf=(v,dg=2)=>v==null?"—":Number(v).toLocaleString("ja-JP",{minimumFractionDigits:dg,maximumFractionDigits:dg});
 function ixSeries(){
+  if(IXH&&IXH.ver>=2&&IXH.dates&&IXH.dates.length)return {d:IXH.dates,v:IXH.vals,nh:0,members:(IXH.members||[]).map(k=>{const i=KEYS.indexOf(k);return i<0?null:DATA.find(c=>c.ki===i)}).filter(Boolean)};
   // 過去分（スニダン取引相場から算出・カードラッシュ基準に換算）＋毎日の記録
   const d=[],v=[],h=IXH||{dates:[],vals:[]},first=DATES[0]||"9999";
   const hm={};h.dates.forEach((x,i)=>hm[x]=h.vals[i]);
@@ -1319,8 +1324,7 @@ function renderIndex(){
   if(!IXH){loadIxHist().then(()=>{if(location.hash==="#index")renderIndex()});}
   const S=ixSeries(),v=S.v,dd=S.d,n=v.length,last=v[n-1];
   const agoD=days=>{if(!n)return null;const t=new Date(dd[n-1]);t.setDate(t.getDate()-days);const ts=t.toISOString().slice(0,10);let r=null;for(let i=0;i<n;i++){if(dd[i]<=ts)r=v[i];else break}return r};
-  const st=(k,d)=>{const o=agoD(d);if(n<2||o==null)return `<div class="stat"><div class="k">${k}</div><div class="v flat">—</div></div>`;const df=last-o,p=df/o*100;return `<div class="stat"><div class="k">${k}</div><div class="v ${df>=0?"up":"down"}">${df>=0?"+":""}${yen(Math.round(df))}</div><div class="foot">${p>=0?"+":""}${p.toFixed(1)}%</div></div>`};
-  const since=S.nh?dd[0].slice(0,7).replace("-","年")+"月":"";
+    const since=dd.length?dd[0].slice(0,7).replace("-","年")+"月":"";const MEM=S.members||IDX.members;
   const pc=d=>{const o=agoD(d);return n<2||o==null||!o?null:(last-o)/o*100};
   const p1=pc(1),p30=pc(30),p365=pc(365)??pc(9999);
   const trend=(()=>{if(p30==null)return "";const L=p365,S=p30,flat=Math.abs(S)<2;
@@ -1329,17 +1333,17 @@ function renderIndex(){
     return flat?"長期では下落、直近30日は横ばい。":S>0?"長期では下落、直近30日は反発の動き。":"長期・短期ともに下落傾向。"})();
   const pcs=(k,p)=>`<div class="ixc"><span>${k}</span><b class="${p==null?"":p>0?"up":p<0?"down":""}">${p==null?"—":(p>0?"+":"")+p.toFixed(1)+"%"}</b></div>`;
   app.innerHTML=`${statusNote()}<div class="ixh"><div class="ixk">MARKET INDEX</div><h1 class="ixt">ワンピカ指数チャート${n?`<small>最終更新 ${dd[n-1]}</small>`:""}</h1>
-  ${trend?`<p class="ixtr">${trend}</p>`:""}<p class="ixl">販売価格が高い上位100枚の平均価格を、市場全体の動きを表す指数として毎日記録しています${since?`（${since}から掲載）`:""}。</p></div>
-  ${n?`<div class="ixs"><div class="ixm"><span>最新指数</span><b>${yen(Math.round(last))}</b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
+  ${trend?`<p class="ixtr">${trend}</p>`:""}<p class="ixl">人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均した指数です。${since?`${since}を1,000ptとして`:""}毎日記録しています。<a class="ixab" href="/index/about/">指数の計算方法と、この方法を選んだ理由 →</a></p></div>
+  ${n?`<div class="ixs"><div class="ixm"><span>最新指数（美品）</span><b>${ptf(last)}<small>pt</small></b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
   <div class="panel ixp"><div class="ctabs"><span class="seg">${[[7,"7D"],[30,"1M"],[90,"3M"],[180,"6M"],[365,"1Y"],[730,"2Y"],[9999,"Max"]].map(([d,l])=>`<button class="btn ${IXR===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
   ${n>=2?`<div class="chartwrap"><canvas id="ic"></canvas></div>`:`<div class="empty">指数チャートは2日分以上のデータがたまると表示されます</div>`}
 </div>
-  <h3 class="sh">指数の算出対象カード（${IDX.members.length}枚）</h3>
-  <div class="rel">${IDX.members.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
+  <h3 class="sh">指数の構成カード（${MEM.length}枚・毎月1日に見直し）</h3>
+  <div class="rel">${MEM.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;tvRange(b,IXR,renderIndex)});
   bindCards(app);
-  if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR});if(tv){charts.push(tv);return}}
+  if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR,fmt:x=>ptf(x)+"pt"});if(tv){charts.push(tv);return}}
   if(n>=2){const t=new Date(dd[n-1]);t.setDate(t.getDate()-IXR);const ts=IXR>=9999?"0":t.toISOString().slice(0,10);let k0=dd.findIndex(x=>x>=ts);if(k0<0)k0=0;
     const L=dd.slice(k0),V=v.slice(k0),long=(dd[n-1]>"")&&IXR>180;
     charts.push(new Chart(document.getElementById("ic"),{type:"line",data:{labels:L.map(d=>long?d.slice(2,7).replace("-","/"):d.slice(5).replace("-","/")),datasets:[{data:V,borderColor:"#16a34a",backgroundColor:"#16a34a22",fill:true,borderWidth:2,pointRadius:L.length<=31?2:0,tension:.25}]},
@@ -2218,8 +2222,8 @@ function renderHome2(){
       <form class="mhs" id="mhs"><input id="mhq" type="search" placeholder="カード名・型番で相場を検索" enterkeyhint="search"><button>検索</button></form>
       <div class="mhq"><a href="#cards">カード一覧</a><a href="#box">BOX相場</a><a href="#index">相場指数</a><a href="#compare">比較</a>${free?"":`<a href="#psa">PSA10</a>`}</div>
     </div>
-    <a class="mhix" href="#index"><div class="mhixh"><span>ワンピカ指数</span><span class="foot">高額カード上位100枚の平均</span></div>
-      <div class="mhixv">${il!=null?yen(Math.round(il)):"—"}</div>
+    <a class="mhix" href="#index"><div class="mhixh"><span>ワンピカ指数</span><span class="foot">人気・高額100枚の値動き（美品）</span></div>
+      <div class="mhixv">${il!=null?ptf(il)+"<small>pt</small>":"—"}</div>
       <div class="mhixc"><span>7日 ${ich(7)}</span><span>30日 ${ich(30)}</span><span>1年 ${ich(365)}</span></div>
       <div class="mhixs">${sp}</div><div class="mhixm">指数のくわしい推移を見る →</div></a>
   </section>
