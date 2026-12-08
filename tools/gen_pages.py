@@ -243,7 +243,7 @@ def main():
         d = P("daily", last); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%s（前日%s・30日%s）。%s" % (last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
         write_x_attach(last, D, V, p1, p30, p365, trend)
-        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
+        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv), "d1y": None if ago(1) is None else round(lastv) - round(ago(1)), "d1p": None if p1 is None else round(p1, 2), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
                   open(P("daily", "latest.json"), "w"), ensure_ascii=False)
         urls.append(("/daily/%s/" % last, last))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -285,29 +285,37 @@ def index_series(cards, days):
 
 X_ATTACH_JS = r"""(async()=>{const P=__DATA__;
 const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
-const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",sans-serif',G='#16a34a';
-g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle=G;g.fillRect(0,0,W,8);
-try{const im=new Image();im.src=P.icon;await im.decode();g.save();g.beginPath();g.arc(78,66,30,0,7);g.clip();g.drawImage(im,48,36,60,60);g.restore()}catch(e){}
-g.textBaseline='top';g.textAlign='left';
-g.fillStyle=G;g.font='bold 24px '+F;g.fillText('むぎチャート',122,36);
-g.fillStyle='#1c1f2a';g.font='900 38px '+F;g.fillText(P.md+' のワンピカ指数',122,64);
-g.font='900 84px '+F;g.fillText('¥'+P.value.toLocaleString('ja-JP'),48,130);
-let cx=48;for(const [lab,p] of [['前日',P.d1],['30日',P.d30],['1年',P.y1]]){g.fillStyle='#6b7280';g.font='bold 22px '+F;g.fillText(lab,cx,240);
- g.fillStyle=p==null?'#6b7280':p>0?'#e0353f':p<0?'#1d7fc4':'#6b7280';g.font='900 34px '+F;g.fillText(p==null?'—':(p>0?'+':'')+p.toFixed(1)+'%',cx,266);cx+=190}
-if(P.trend){g.textAlign='right';g.fillStyle='#1c1f2a';g.font='900 30px '+F;g.fillText(P.trend,W-48,152);g.fillStyle='#6b7280';g.font='bold 20px '+F;g.fillText('高額上位100枚の平均価格',W-48,198);g.textAlign='left'}
-const x0=48,y0=330,x1=W-48,y1=H-70,v=P.vals;let lo=Math.min(...v),hi=Math.max(...v);if(hi===lo)hi=lo+1;const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
-g.strokeStyle='#eef0f4';g.lineWidth=1;for(let k=0;k<4;k++){const y=y0+(y1-y0)*k/3;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke()}
-const X=i=>x0+(x1-x0)*i/Math.max(1,v.length-1),Y=a=>y1-(y1-y0)*(a-lo)/(hi-lo);
-const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(22,163,74,.28)');gr.addColorStop(1,'rgba(22,163,74,.02)');
-g.beginPath();g.moveTo(X(0),y1);v.forEach((a,i)=>g.lineTo(X(i),Y(a)));g.lineTo(X(v.length-1),y1);g.closePath();g.fillStyle=gr;g.fill();
-g.beginPath();v.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.strokeStyle=G;g.lineWidth=4;g.lineJoin='round';g.stroke();
-const ex=X(v.length-1),ey=Y(v[v.length-1]);g.beginPath();g.arc(ex,ey,8,0,7);g.fillStyle=G;g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
-g.fillStyle='#9ca3af';g.font='18px '+F;g.fillText(P.from,x0,y1+12);g.textAlign='right';g.fillText(P.to,x1,y1+12);
-g.textAlign='center';g.fillStyle=G;g.font='bold 22px '+F;g.fillText('mugi-chart.com',W/2,H-40);
+const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",sans-serif',G='#15803d';
+g.fillStyle='#fbfcf8';g.fillRect(0,0,W,H);
+const v=P.vals,n=v.length,x0=28,x1=W-104,y0=64,y1=H-54;
+// ボリンジャーバンド(20,2)
+const N=20,mid=[],up=[],dn=[];for(let i=0;i<n;i++){if(i<N-1){mid.push(null);up.push(null);dn.push(null);continue}let s=0;for(let k=i-N+1;k<=i;k++)s+=v[k];const m=s/N;let q=0;for(let k=i-N+1;k<=i;k++)q+=(v[k]-m)**2;const sd=Math.sqrt(q/N);mid.push(m);up.push(m+2*sd);dn.push(m-2*sd)}
+let lo=Math.min(...v,...dn.filter(x=>x!=null)),hi=Math.max(...v,...up.filter(x=>x!=null));const pd=(hi-lo)*.06;lo=Math.max(0,lo-pd);hi+=pd;
+const st=(()=>{const r=(hi-lo)/5,p=Math.pow(10,Math.floor(Math.log10(r))),m=r/p;return (m<1.5?1:m<3?2:m<7?5:10)*p})();
+const X=i=>x0+(x1-x0)*i/Math.max(1,n-1),Y=a=>y1-(y1-y0)*(a-lo)/(hi-lo);
+g.font='16px '+F;g.textBaseline='middle';g.textAlign='left';
+for(let t=Math.ceil(lo/st)*st;t<=hi;t+=st){const y=Y(t);g.strokeStyle='#e9ece4';g.lineWidth=1;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke();g.fillStyle='#7c8577';g.fillText(t>=10000?(t/10000).toLocaleString('ja-JP',{maximumFractionDigits:1})+'万':t.toLocaleString('ja-JP'),x1+12,y)}
+g.textAlign='center';g.textBaseline='top';for(const [i,l] of P.ticks){const x=X(i);g.strokeStyle='#eef1ea';g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke();g.fillStyle='#7c8577';g.font=(l.includes('年')?'bold ':'')+'16px '+F;g.fillText(l,x,y1+12)}
+g.strokeStyle='#cfd5c8';g.beginPath();g.moveTo(x0,y1);g.lineTo(x1,y1);g.stroke();
+const seg=(arr,move)=>{let s=false;arr.forEach((a,i)=>{if(a==null){s=false;return}if(!s){g.moveTo(X(i),Y(a));s=true}else g.lineTo(X(i),Y(a))})};
+g.beginPath();let f=up.findIndex(x=>x!=null);if(f>=0){g.moveTo(X(f),Y(up[f]));for(let i=f+1;i<n;i++)g.lineTo(X(i),Y(up[i]));for(let i=n-1;i>=f;i--)g.lineTo(X(i),Y(dn[i]));g.closePath();g.fillStyle='rgba(22,163,74,.10)';g.fill()}
+g.lineWidth=1.2;g.strokeStyle='rgba(22,163,74,.45)';g.beginPath();seg(up);g.stroke();g.beginPath();seg(dn);g.stroke();
+g.setLineDash([6,5]);g.strokeStyle='rgba(22,163,74,.55)';g.beginPath();seg(mid);g.stroke();g.setLineDash([]);
+g.lineWidth=3;g.lineJoin='round';g.strokeStyle=G;g.beginPath();v.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.stroke();
+const ex=X(n-1),ey=Y(v[n-1]);g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle=G;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
+// 最新値ラベル
+g.font='bold 16px '+F;const lt=v[n-1].toLocaleString('ja-JP')+'円',lw=g.measureText(lt).width+16;g.fillStyle=G;g.beginPath();g.roundRect?g.roundRect(x1+4,ey-14,Math.max(lw,80),28,6):g.rect(x1+4,ey-14,Math.max(lw,80),28);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(lt,x1+12,ey);
+// 凡例
+const chip=(x,txt,draw)=>{g.font='15px '+F;const w=g.measureText(txt).width+44;g.fillStyle='#fff';g.strokeStyle='#dfe4d9';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x,18,w,30,7):g.rect(x,18,w,30);g.fill();g.stroke();draw(x+10,33);g.fillStyle='#4b5447';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x+34,33);return x+w+8};
+let lx=28;lx=chip(lx,'ワンピカ指数',(x,y)=>{g.strokeStyle=G;g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y);g.stroke()});
+lx=chip(lx,'ボリンジャー(20,2)',(x,y)=>{g.fillStyle='rgba(22,163,74,.18)';g.fillRect(x,y-7,16,14);g.strokeStyle='rgba(22,163,74,.6)';g.strokeRect(x,y-7,16,14)});
+// 透かし
+try{const im=new Image();im.src=P.icon;await im.decode();g.globalAlpha=.9;g.drawImage(im,W-250,16,32,32);g.globalAlpha=1}catch(e){}
+g.fillStyle='#15803d';g.font='bold 18px '+F;g.textAlign='left';g.textBaseline='middle';g.fillText('むぎチャート',W-210,26);g.fillStyle='#7c8577';g.font='13px '+F;g.fillText('mugi-chart.com',W-210,44);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
-const f=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg'});
+const fl=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg'});
 const inp=document.querySelector('input[data-testid=fileInput]');if(!inp)return 'NO fileInput';
-const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
+const dt=new DataTransfer();dt.items.add(fl);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
 return 'attached jpg '+blob.size+' bytes'})()"""
 
 
@@ -324,8 +332,11 @@ def write_x_attach(last, D, V, p1, p30, p365, trend):
     pts = list(zip(D, V))[-365:]
     dt = datetime.date.fromisoformat(last)
     r1 = lambda p: None if p is None else round(p, 1)
-    data = {"date": last, "md": "%d/%d" % (dt.month, dt.day), "value": round(V[-1]), "d1": r1(p1), "d30": r1(p30), "y1": r1(p365), "trend": trend,
-            "vals": [round(v) for _, v in pts], "from": pts[0][0].replace("-", "/"), "to": pts[-1][0].replace("-", "/"), "icon": icon}
+    ticks = []
+    for i, (d, _) in enumerate(pts):
+        if i > 0 and d[8:] == "01" or (i == 0 and False):
+            m = int(d[5:7]); ticks.append([i, "%s年%d月" % (d[:4], m) if m == 1 else "%d月" % m])
+    data = {"date": last, "value": round(V[-1]), "vals": [round(v) for _, v in pts], "ticks": ticks, "icon": icon}
     open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
 
 
