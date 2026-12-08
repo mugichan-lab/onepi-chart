@@ -242,7 +242,8 @@ def main():
             last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), fmt(p365), E(trend), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
         d = P("daily", last); os.makedirs(d, exist_ok=True)
         open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%s（前日%s・30日%s）。%s" % (last.replace("-", "/"), yen(round(lastv)), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
-        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "index": {"value": round(lastv), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
+        write_x_attach(last, D, V, p1, p30, p365, trend)
+        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
                   open(P("daily", "latest.json"), "w"), ensure_ascii=False)
         urls.append(("/daily/%s/" % last, last))
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
@@ -280,6 +281,52 @@ def index_series(cards, days):
     except Exception:
         pass
     return D, V
+
+
+X_ATTACH_JS = r"""(async()=>{const P=__DATA__;
+const W=1200,H=675,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+const F='"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",sans-serif',G='#16a34a';
+g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle=G;g.fillRect(0,0,W,8);
+try{const im=new Image();im.src=P.icon;await im.decode();g.save();g.beginPath();g.arc(78,66,30,0,7);g.clip();g.drawImage(im,48,36,60,60);g.restore()}catch(e){}
+g.textBaseline='top';g.textAlign='left';
+g.fillStyle=G;g.font='bold 24px '+F;g.fillText('むぎチャート',122,36);
+g.fillStyle='#1c1f2a';g.font='900 38px '+F;g.fillText(P.md+' のワンピカ指数',122,64);
+g.font='900 84px '+F;g.fillText('¥'+P.value.toLocaleString('ja-JP'),48,130);
+let cx=48;for(const [lab,p] of [['前日',P.d1],['30日',P.d30],['1年',P.y1]]){g.fillStyle='#6b7280';g.font='bold 22px '+F;g.fillText(lab,cx,240);
+ g.fillStyle=p==null?'#6b7280':p>0?'#e0353f':p<0?'#1d7fc4':'#6b7280';g.font='900 34px '+F;g.fillText(p==null?'—':(p>0?'+':'')+p.toFixed(1)+'%',cx,266);cx+=190}
+if(P.trend){g.textAlign='right';g.fillStyle='#1c1f2a';g.font='900 30px '+F;g.fillText(P.trend,W-48,152);g.fillStyle='#6b7280';g.font='bold 20px '+F;g.fillText('高額上位100枚の平均価格',W-48,198);g.textAlign='left'}
+const x0=48,y0=330,x1=W-48,y1=H-70,v=P.vals;let lo=Math.min(...v),hi=Math.max(...v);if(hi===lo)hi=lo+1;const pd=(hi-lo)*.08;lo-=pd;hi+=pd;
+g.strokeStyle='#eef0f4';g.lineWidth=1;for(let k=0;k<4;k++){const y=y0+(y1-y0)*k/3;g.beginPath();g.moveTo(x0,y);g.lineTo(x1,y);g.stroke()}
+const X=i=>x0+(x1-x0)*i/Math.max(1,v.length-1),Y=a=>y1-(y1-y0)*(a-lo)/(hi-lo);
+const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'rgba(22,163,74,.28)');gr.addColorStop(1,'rgba(22,163,74,.02)');
+g.beginPath();g.moveTo(X(0),y1);v.forEach((a,i)=>g.lineTo(X(i),Y(a)));g.lineTo(X(v.length-1),y1);g.closePath();g.fillStyle=gr;g.fill();
+g.beginPath();v.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.strokeStyle=G;g.lineWidth=4;g.lineJoin='round';g.stroke();
+const ex=X(v.length-1),ey=Y(v[v.length-1]);g.beginPath();g.arc(ex,ey,8,0,7);g.fillStyle=G;g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();
+g.fillStyle='#9ca3af';g.font='18px '+F;g.fillText(P.from,x0,y1+12);g.textAlign='right';g.fillText(P.to,x1,y1+12);
+g.textAlign='center';g.fillStyle=G;g.font='bold 22px '+F;g.fillText('mugi-chart.com',W/2,H-40);
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
+const f=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg'});
+const inp=document.querySelector('input[data-testid=fileInput]');if(!inp)return 'NO fileInput';
+const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
+return 'attached jpg '+blob.size+' bytes'})()"""
+
+
+def write_x_attach(last, D, V, p1, p30, p365, trend):
+    """Xの投稿にチャート画像（JPG）を添付するためのスクリプト。毎朝の実行でx.comの投稿画面に貼り付けて実行する"""
+    import base64, io
+    icon = ""
+    try:
+        from PIL import Image
+        im = Image.open(P("img", "app-180.png")).convert("RGBA").resize((64, 64)); b = io.BytesIO(); im.save(b, "PNG", optimize=True)
+        icon = "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+    except Exception:
+        pass
+    pts = list(zip(D, V))[-365:]
+    dt = datetime.date.fromisoformat(last)
+    r1 = lambda p: None if p is None else round(p, 1)
+    data = {"date": last, "md": "%d/%d" % (dt.month, dt.day), "value": round(V[-1]), "d1": r1(p1), "d30": r1(p30), "y1": r1(p365), "trend": trend,
+            "vals": [round(v) for _, v in pts], "from": pts[0][0].replace("-", "/"), "to": pts[-1][0].replace("-", "/"), "icon": icon}
+    open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
 
 
 def make_index_image(D, V, p1, p30, p365, trend):
