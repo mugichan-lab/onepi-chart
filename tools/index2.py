@@ -25,7 +25,7 @@ BREAKS = {"2026-11-11", "2026-12-03"}  # 1枚の異常値で指数が大きく�
 def _d(s): return dt.date.fromisoformat(s)
 
 
-def compute(root):
+def _compute(root, min_cards=30):
     P = lambda *a: os.path.join(root, *a)
     keys = json.load(open(P("tools", "masterkeys.json")))
     pub = sorted(f[:-5] for f in os.listdir(P("data", "pub")) if f[:4].isdigit() and f.endswith(".json") and len(f) == 15)
@@ -91,7 +91,7 @@ def compute(root):
         prev_live = dict(live)
         if level is None or ds[8:] == "01":
             elig = {k: p for k, (p, ld) in state.items() if (today - _d(ld)).days <= RECENT}
-            if len(elig) >= 30:
+            if len(elig) >= min_cards:
                 if level is not None:
                     level = level * _ratio(mem, basep, live)
                 else:
@@ -105,6 +105,27 @@ def compute(root):
     return {"dates": out_d, "vals": out_v, "base": BASE, "start": out_d[0] if out_d else None,
             "members": members_hist[-1][1] if members_hist else [], "rebalanced": members_hist[-1][0] if members_hist else None,
             "top": TOP, "ver": 2}
+
+
+BACK_MIN = 10  # 基準日より前は、取引のあるカードが10枚以上の日までさかのぼる（参考値）
+
+
+def compute(root):
+    r = _compute(root, 30)
+    if not r:
+        return r
+    try:
+        b = _compute(root, BACK_MIN)
+    except Exception:
+        b = None
+    s0 = r["dates"][0]
+    if b and b["dates"] and b["dates"][0] < s0 and s0 in b["dates"]:
+        j = b["dates"].index(s0)
+        f = r["vals"][0] / b["vals"][j]
+        r["dates"] = b["dates"][:j] + r["dates"]
+        r["vals"] = [round(v * f, 2) for v in b["vals"][:j]] + r["vals"]
+        r["back"] = {"from": b["dates"][0], "to": s0, "min_cards": BACK_MIN}
+    return r
 
 
 def _ratio(mem, basep, live):
