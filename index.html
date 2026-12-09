@@ -1324,7 +1324,7 @@ function renderIndex(){
   if(!IXH){loadIxHist().then(()=>{if(location.hash==="#index")renderIndex()});}
   const S=ixSeries(),v=S.v,dd=S.d,n=v.length,last=v[n-1];
   const agoD=days=>{if(!n)return null;const t=new Date(dd[n-1]);t.setDate(t.getDate()-days);const ts=t.toISOString().slice(0,10);let r=null;for(let i=0;i<n;i++){if(dd[i]<=ts)r=v[i];else break}return r};
-    const since=dd.length?dd[0].slice(0,7).replace("-","年")+"月":"";const MEM=S.members||IDX.members;
+    const s0=(IXH&&IXH.start)||dd[0]||"";const since=s0?s0.slice(0,7).replace("-","年")+"月":"";const MEM=S.members||IDX.members;
   const pc=d=>{const o=agoD(d);return n<2||o==null||!o?null:(last-o)/o*100};
   const p1=pc(1),p30=pc(30),p365=pc(365)??pc(9999);
   const trend=(()=>{if(p30==null)return "";const L=p365,S=p30,flat=Math.abs(S)<2;
