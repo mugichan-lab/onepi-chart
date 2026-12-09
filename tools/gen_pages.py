@@ -322,10 +322,14 @@ lx=chip(lx,'ボリンジャー(20,2)',(x,y)=>{g.fillStyle='rgba(22,163,74,.18)';
 try{const im=new Image();im.src=P.icon;await im.decode();g.globalAlpha=.9;g.drawImage(im,W-250,16,32,32);g.globalAlpha=1}catch(e){}
 g.fillStyle='#15803d';g.font='bold 18px '+F;g.textAlign='left';g.textBaseline='middle';g.fillText('むぎチャート',W-210,26);g.fillStyle='#7c8577';g.font='13px '+F;g.fillText('mugi-chart.com',W-210,44);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
-const fl=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg'});
-const inp=document.querySelector('input[data-testid=fileInput]');if(!inp)return 'NO fileInput';
-const dt=new DataTransfer();dt.items.add(fl);inp.files=dt.files;inp.dispatchEvent(new Event('change',{bubbles:true}));
-return 'attached jpg '+blob.size+' bytes'})()"""
+const fl=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+// ホーム画面の投稿欄に、本文と画像を「貼り付け」で入れる（キー入力やファイル選択より確実）
+const ta=document.querySelector('[data-testid=tweetTextarea_0]');if(!ta)return 'NO textarea';ta.focus();
+if(P.text&&ta.innerText.trim().length<5){const d1=new DataTransfer();d1.setData('text/plain',P.text);ta.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d1,bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,800))}
+const d2=new DataTransfer();d2.items.add(fl);ta.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d2,bubbles:true,cancelable:true}));
+await new Promise(r=>setTimeout(r,3000));
+const nimg=document.querySelectorAll('[data-testid=attachments] img').length;
+return 'attached jpg '+blob.size+' bytes / images '+nimg+' / text '+ta.innerText.trim().length+' chars'})()"""
 
 
 def write_x_attach(last, D, V, p1, p30, p365, trend):
@@ -345,7 +349,13 @@ def write_x_attach(last, D, V, p1, p30, p365, trend):
     for i, (d, _) in enumerate(pts):
         if i > 0 and d[8:] == "01" or (i == 0 and False):
             m = int(d[5:7]); ticks.append([i, "%s年%d月" % (d[:4], m) if m == 1 else "%d月" % m])
-    data = {"date": last, "value": round(V[-1]), "vals": [round(v, 2) for _, v in pts], "ticks": ticks, "icon": icon}
+    d1y = None if len(V) < 2 else V[-1] - V[-2]
+    d1p = None if len(V) < 2 or not V[-2] else (V[-1] - V[-2]) / V[-2] * 100
+    lines = ["【ワンピカ指数（美品）】", "✅日付　：%s" % last.replace("-", "/"), "✅指数　：{:,.2f}pt".format(V[-1])]
+    if d1y is not None:
+        lines.append("✅前日比：{:+,.2f}pt({:+.2f}%)".format(d1y, d1p))
+    lines += ["", "➡️%s/daily/%s/" % (SITE, last), "#ワンピカ #ワンピースカード"]
+    data = {"date": last, "value": round(V[-1]), "vals": [round(v, 2) for _, v in pts], "ticks": ticks, "icon": icon, "text": "\n".join(lines)}
     open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
 
 
