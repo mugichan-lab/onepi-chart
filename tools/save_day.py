@@ -56,7 +56,87 @@ def load_snk(path):
         return json.loads(json.loads('"' + body + '"'))
 
 
+def _refs(day, snk):
+    """カードごとの基準価格（メルカード買取 mb・スニダン状態A sa）。当日に無ければ直近7日の詳細データから補う"""
+    import glob
+    KL = json.load(open(os.path.join(ROOT, "tools", "masterkeys.json")))
+    docs = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(ROOT, "data", "20??-??-??.json")))[-7:]
+            if os.path.basename(p)[:10] < day.get("date", "")]
+    docs.append(day)
+    if snk and snk.get("state") == "done" and snk.get("sa"):
+        docs.append({"sa": snk["sa"]})
+    ref = {}
+    for d in docs:
+        for f in ("mb", "sa"):
+            a = (d.get(f) or "").split(",")
+            for i, x in enumerate(a[:len(KL)]):
+                try:
+                    if x: ref.setdefault(KL[i], {})[f] = float(x)
+                except ValueError:
+                    pass
+    return ref
+
+
+def fake_filter(store, day, snk=None):
+    """偽物・状態難の可能性が高い売り切れを相場から外す（ent[site] から ent["x"] へ移す）。
+    ・全カード：買取価格の6割・スニダン状態Aの45%のどちらかを下回る売り切れ（基準が1万円以上のカードのみ）
+    ・tools/fake_watch.json に載せたカード（偽物が多く出回っているもの）：フリマ・ヤフオクの売り切れは使わない"""
+    import statistics
+    try:
+        watch = json.load(open(os.path.join(ROOT, "tools", "fake_watch.json")))
+    except Exception:
+        watch = {}
+    ref = _refs(day, snk)
+    med = lambda L: int(round(statistics.median([x[1] for x in L]))) if L else None
+    nx = 0
+    for k, ent in store.items():
+        r = ref.get(k, {})
+        floor = max(0.6 * r.get("mb", 0), 0.45 * r.get("sa", 0))
+        if floor < 10000: floor = 0
+        w = k in watch
+        if not floor and not w: continue
+        xs = ent.get("x") or []
+        for site in ("y", "m", "a"):
+            v = ent.get(site) or [None, 0, []]
+            keep = []
+            for it in v[2] or []:
+                if w or (it[1] and it[1] < floor):
+                    xs.append([site] + list(it)); nx += 1
+                else:
+                    keep.append(it)
+            ent[site] = [med(keep), len(keep), keep]
+        if xs:
+            seen = set(); ent["x"] = [x for x in xs if not (x[1] in seen or seen.add(x[1]))][-60:]
+    if nx:
+        print("偽物・状態難の可能性がある売り切れを相場から除外:", nx, "件", file=sys.stderr)
+    return nx
+
+
+def refilter():
+    """保存済みの売り切れ履歴に fake_filter をかけ直し、最新日の fc/fn を作り直す"""
+    import datetime, statistics
+    idx = json.load(open(os.path.join(ROOT, "data", "index.json")))
+    p = os.path.join(ROOT, "data", idx[-1] + ".json"); day = json.load(open(p))
+    fp = os.path.join(ROOT, "data", "flea_cards.json"); store = json.load(open(fp))
+    fake_filter(store, day)
+    KL = json.load(open(os.path.join(ROOT, "tools", "masterkeys.json"))); pos = {k: i for i, k in enumerate(KL)}
+    lim = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=7)).isoformat()
+    cut = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=30)).isoformat()
+    fc = [""] * len(KL); fn = [""] * len(KL)
+    for k, ent in store.items():
+        if k not in pos or (ent.get("d") or "") < lim: continue
+        ps = [x[1] for site in ("y", "m", "a") for x in ((ent.get(site) or [None, 0, []])[2] or []) if x[1] and not (len(x) > 3 and x[3] and x[3] < cut)]
+        if ps:
+            fc[pos[k]] = str(int(round(statistics.median(ps)))); fn[pos[k]] = str(len(ps))
+    day["fc"] = ",".join(fc); day["fn"] = ",".join(fn)
+    json.dump(day, open(p, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    json.dump(store, open(fp, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("refiltered", day["date"])
+
+
 def main():
+    if sys.argv[1:] == ["--refilter"]:
+        return refilter()
     day = load(sys.argv[1])
     # 2つ目以降の引数：スニダン（SNKDUMP）・フリマBOX相場（FLEADUMP）の結果（任意）
     snk = None
@@ -140,6 +220,7 @@ def main():
             med = lambda L: int(round(statistics.median([x[1] for x in L]))) if L else None
             ent["y"] = [med(yi), len(yi), yi]; ent["a"] = [med(ai), len(ai), ai]
             store[k] = ent
+        fake_filter(store, day, snk)
         lim = (datetime.date.fromisoformat(day["date"]) - datetime.timedelta(days=7)).isoformat()
         fc = [""] * n; fn = [""] * n
         for k, ent in store.items():
