@@ -57,7 +57,7 @@ def load_snk(path):
 
 
 def _refs(day, snk):
-    """カードごとの基準価格（メルカード買取 mb・スニダン状態A sa）。当日に無ければ直近7日の詳細データから補う"""
+    """カードごとの基準価格（スニダン状態A sa・カードラッシュ販売 cm・メルカード買取 mb）。当日に無ければ直近7日の詳細データから補う"""
     import glob
     KL = json.load(open(os.path.join(ROOT, "tools", "masterkeys.json")))
     docs = [json.load(open(p)) for p in sorted(glob.glob(os.path.join(ROOT, "data", "20??-??-??.json")))[-7:]
@@ -67,7 +67,7 @@ def _refs(day, snk):
         docs.append({"sa": snk["sa"]})
     ref = {}
     for d in docs:
-        for f in ("mb", "sa"):
+        for f in ("mb", "sa", "cm"):
             a = (d.get(f) or "").split(",")
             for i, x in enumerate(a[:len(KL)]):
                 try:
@@ -77,10 +77,22 @@ def _refs(day, snk):
     return ref
 
 
+LO, HI = 0.5, 2.0  # 基準相場の0.5倍未満・2倍超の売り切れは使わない
+
+
+def ref_price(r):
+    """基準相場：スニダン状態A・カードラッシュ販売価格・メルカード買取価格÷0.75 の中央値（あるものだけ）"""
+    import statistics
+    v = [x for x in (r.get("sa"), r.get("cm"), (r["mb"] / 0.75 if r.get("mb") else None)) if x]
+    return statistics.median(v) if v else None
+
+
 def fake_filter(store, day, snk=None):
-    """偽物・状態難の可能性が高い売り切れを相場から外す（ent[site] から ent["x"] へ移す）。
-    ・全カード：買取価格の6割・スニダン状態Aの45%のどちらかを下回る売り切れ（基準が1万円以上のカードのみ）
-    ・tools/fake_watch.json に載せたカード（偽物が多く出回っているもの）：フリマ・ヤフオクの売り切れは使わない"""
+    """スニダン・ショップの価格から基準相場を出し、そこから大きく外れたフリマ・ヤフオクの売り切れ
+    （偽物・状態難・別仕様の可能性が高い）を相場から外す（ent[site] から ent["x"] へ移す）。
+    ・全カード：基準相場（1,000円以上）の0.5倍未満・2倍超の売り切れ
+    ・tools/fake_watch.json に載せたカード（偽物が多く出回っているもの）：フリマ・ヤフオクの売り切れは使わない
+    毎回 ent["x"] をいったん戻してから判定し直すので、基準相場が変われば結果も変わる"""
     import statistics
     try:
         watch = json.load(open(os.path.join(ROOT, "tools", "fake_watch.json")))
@@ -90,25 +102,30 @@ def fake_filter(store, day, snk=None):
     med = lambda L: int(round(statistics.median([x[1] for x in L]))) if L else None
     nx = 0
     for k, ent in store.items():
-        r = ref.get(k, {})
-        floor = max(0.6 * r.get("mb", 0), 0.45 * r.get("sa", 0))
-        if floor < 10000: floor = 0
+        # 前回外したものを元に戻す
+        for x in ent.pop("x", None) or []:
+            site, it = x[0], x[1:]
+            v = ent.get(site) or [None, 0, []]
+            L = list(v[2] or [])
+            if it[0] not in set(y[0] for y in L): L.append(it)
+            ent[site] = [med(L), len(L), L]
+        R = ref_price(ref.get(k, {}))
+        if R is not None and R < 1000: R = None
         w = k in watch
-        if not floor and not w: continue
-        xs = ent.get("x") or []
+        if R is None and not w: continue
+        xs = []
         for site in ("y", "m", "a"):
             v = ent.get(site) or [None, 0, []]
             keep = []
             for it in v[2] or []:
-                if w or (it[1] and it[1] < floor):
+                if w or (it[1] and (it[1] < LO * R or it[1] > HI * R)):
                     xs.append([site] + list(it)); nx += 1
                 else:
                     keep.append(it)
             ent[site] = [med(keep), len(keep), keep]
-        if xs:
-            seen = set(); ent["x"] = [x for x in xs if not (x[1] in seen or seen.add(x[1]))][-60:]
+        if xs: ent["x"] = xs
     if nx:
-        print("偽物・状態難の可能性がある売り切れを相場から除外:", nx, "件", file=sys.stderr)
+        print("基準相場から大きく外れた売り切れを相場から除外:", nx, "件", file=sys.stderr)
     return nx
 
 
