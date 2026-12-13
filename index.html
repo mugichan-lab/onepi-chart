@@ -1307,7 +1307,7 @@ function buildIndex(){
 }
 let IXR=9999;
 let IXH=null,IXHP=null;const loadIxHist=()=>IXHP||(IXHP=fetch("data/pub/ix.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>IXH=j||{dates:[],vals:[]}));
-// ワンピカ指数（美品・等ウェイト、pt）。計算は tools/index2.py（毎朝の更新で data/pub/ix.json を作る）
+// ワンピカ指数（美品・等ウェイト、構成カードの平均価格に換算した円）。計算は tools/index2.py（毎朝の更新で data/pub/ix.json を作る）
 const ptf=(v,dg=2)=>v==null?"—":Number(v).toLocaleString("ja-JP",{minimumFractionDigits:dg,maximumFractionDigits:dg});
 function ixSeries(){
   if(IXH&&IXH.ver>=2&&IXH.dates&&IXH.dates.length)return {d:IXH.dates,v:IXH.vals,nh:0,members:(IXH.members||[]).map(k=>{const i=KEYS.indexOf(k);return i<0?null:DATA.find(c=>c.ki===i)}).filter(Boolean)};
@@ -1333,8 +1333,8 @@ function renderIndex(){
     return flat?"長期では下落、直近30日は横ばい。":S>0?"長期では下落、直近30日は反発の動き。":"長期・短期ともに下落傾向。"})();
   const pcs=(k,p)=>`<div class="ixc"><span>${k}</span><b class="${p==null?"":p>0?"up":p<0?"down":""}">${p==null?"—":(p>0?"+":"")+p.toFixed(1)+"%"}</b></div>`;
   app.innerHTML=`${statusNote()}<div class="ixh"><div class="ixk">MARKET INDEX</div><h1 class="ixt">ワンピカ指数チャート${n?`<small>最終更新 ${dd[n-1]}</small>`:""}</h1>
-  ${trend?`<p class="ixtr">${trend}</p>`:""}<p class="ixl">人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均した指数です。${since?`${since}を1,000ptとして`:""}毎日記録しています。<a class="ixab" href="/index/about/">指数の計算方法と、この方法を選んだ理由 →</a></p></div>
-  ${n?`<div class="ixs"><div class="ixm"><span>最新指数（美品）</span><b>${ptf(last)}<small>pt</small></b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
+  ${trend?`<p class="ixtr">${trend}</p>`:""}<p class="ixl">人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均した指数です。構成カードの平均価格（円）に換算して、${since?`${since}から`:""}毎日記録しています。<a class="ixab" href="/index/about/">指数の計算方法と、この方法を選んだ理由 →</a></p></div>
+  ${n?`<div class="ixs"><div class="ixm"><span>最新指数（美品）</span><b>¥${ptf(last,0)}</b></div><div class="ixcs">${pcs("前日",p1)}${pcs("30日",p30)}${pcs("1年",p365)}</div></div>
   <div class="panel ixp"><div class="ctabs"><span class="seg">${[[7,"7D"],[30,"1M"],[90,"3M"],[180,"6M"],[365,"1Y"],[730,"2Y"],[9999,"Max"]].map(([d,l])=>`<button class="btn ${IXR===d?"on":""}" data-r="${d}">${l}</button>`).join("")}</span></div>
   ${n>=2?`<div class="chartwrap"><canvas id="ic"></canvas></div>`:`<div class="empty">指数チャートは2日分以上のデータがたまると表示されます</div>`}
 </div>
@@ -1343,7 +1343,7 @@ function renderIndex(){
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;tvRange(b,IXR,renderIndex)});
   bindCards(app);
-  if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR,fmt:x=>ptf(x)+"pt"});if(tv){charts.push(tv);return}}
+  if(n>=2){const tv=tvChart(document.getElementById("ic"),{dates:dd,values:v,color:"#16a34a",range:IXR,fmt:x=>"¥"+ptf(x,0)});if(tv){charts.push(tv);return}}
   if(n>=2){const t=new Date(dd[n-1]);t.setDate(t.getDate()-IXR);const ts=IXR>=9999?"0":t.toISOString().slice(0,10);let k0=dd.findIndex(x=>x>=ts);if(k0<0)k0=0;
     const L=dd.slice(k0),V=v.slice(k0),long=(dd[n-1]>"")&&IXR>180;
     charts.push(new Chart(document.getElementById("ic"),{type:"line",data:{labels:L.map(d=>long?d.slice(2,7).replace("-","/"):d.slice(5).replace("-","/")),datasets:[{data:V,borderColor:"#16a34a",backgroundColor:"#16a34a22",fill:true,borderWidth:2,pointRadius:L.length<=31?2:0,tension:.25}]},
@@ -2223,7 +2223,7 @@ function renderHome2(){
       <div class="mhq"><a href="#cards">カード一覧</a><a href="#box">BOX相場</a><a href="#index">相場指数</a><a href="#compare">比較</a>${free?"":`<a href="#psa">PSA10</a>`}</div>
     </div>
     <a class="mhix" href="#index"><div class="mhixh"><span>ワンピカ指数</span><span class="foot">人気・高額100枚の値動き（美品）</span></div>
-      <div class="mhixv">${il!=null?ptf(il)+"<small>pt</small>":"—"}</div>
+      <div class="mhixv">${il!=null?"¥"+ptf(il,0):"—"}</div>
       <div class="mhixc"><span>7日 ${ich(7)}</span><span>30日 ${ich(30)}</span><span>1年 ${ich(365)}</span></div>
       <div class="mhixs">${sp}</div><div class="mhixm">指数のくわしい推移を見る →</div></a>
   </section>

@@ -8,7 +8,7 @@
 #  2. 毎月1日に構成カードを選び直す：直近30日に価格の記録があるカードのうち、相場の高い順に TOP 枚
 #  3. 選んだ日を基準に、各カードの値動き（基準日の何倍か）を同じ重みで平均し、前の期間の終わりの値につなぐ（連鎖）
 #     → 1枚の高額カードに引っぱられず、「人気・高額カード全体が平均で何%動いたか」を表す
-#  4. 開始日を 1,000pt とする
+#  4. 円に換算：直近の見直し日の構成カード100枚の平均価格に合わせる（値動きの%は変わらない）
 import json, os, datetime as dt, statistics
 
 TOP = 100
@@ -79,6 +79,7 @@ def _compute(root, min_cards=30):
         for d, v in o.items(): evs.setdefault(d, []).append((k, v))
     state = {}  # k -> (price, last_obs_date)
     out_d, out_v, members_hist = [], [], []
+    reb = None
     level = None; mem = []; basep = {}; prev_live = {}
     for ds in days:
         for k, v in evs.get(ds, []): state[k] = (v, ds)
@@ -99,12 +100,13 @@ def _compute(root, min_cards=30):
                 mem = sorted(elig, key=lambda k: -elig[k])[:TOP]
                 basep = {k: elig[k] for k in mem}
                 members_hist.append((ds, mem))
+                reb = (ds, level, sum(basep.values()) / len(basep))
         if level is None:
             continue
         out_d.append(ds); out_v.append(round(level * _ratio(mem, basep, live), 2))
     return {"dates": out_d, "vals": out_v, "base": BASE, "start": out_d[0] if out_d else None,
             "members": members_hist[-1][1] if members_hist else [], "rebalanced": members_hist[-1][0] if members_hist else None,
-            "top": TOP, "ver": 2}
+            "top": TOP, "ver": 2, "reb": reb}
 
 
 BACK_MIN = 10  # 基準日より前は、取引のあるカードが10枚以上の日までさかのぼる（参考値）
@@ -125,6 +127,13 @@ def compute(root):
         r["dates"] = b["dates"][:j] + r["dates"]
         r["vals"] = [round(v * f, 2) for v in b["vals"][:j]] + r["vals"]
         r["back"] = {"from": b["dates"][0], "to": s0, "min_cards": BACK_MIN}
+    # 円に換算：直近の見直し日（毎月1日）の構成カード100枚の平均価格 = その日の指数、となる倍率を全期間にかける
+    ds, lv, avg = r.pop("reb")
+    f = avg / lv
+    r["pt"] = r["vals"]
+    r["vals"] = [round(v * f) for v in r["vals"]]
+    r["unit"] = "yen"; r["yen"] = {"date": ds, "avg": round(avg), "factor": f}
+    r["ver"] = 3
     return r
 
 

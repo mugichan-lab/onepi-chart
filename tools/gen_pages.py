@@ -245,12 +245,12 @@ def main():
             else: trend = "長期では下落、直近30日は横ばい。" if flat else ("長期では下落、直近30日は反発の動き。" if p30 > 0 else "長期・短期ともに下落傾向。")
         ogp = make_index_image(D, V, p1, p30, p365, trend)
         fmt = lambda p: "—" if p is None else "%+.1f%%" % p
-        body = "<h1>%s のワンピカ指数</h1><div class=price>%s<small>pt</small></div><p class=chg>前日 %s　30日 %s　1年 %s</p><p><b>%s</b></p><p class=sub>人気・高額カード100枚の美品の相場の値動きを、1枚ずつ同じ重みで平均した指数です（%sを1,000ptとして毎日記録）。<a href=\"/index/about/\">計算方法と、この方法を選んだ理由</a></p>%s<a class=cta href=\"/#index\">指数チャートを見る</a>" % (
-            last.replace("-", "/"), "{:,.2f}".format(lastv), fmt(p1), fmt(p30), fmt(p365), E(trend), D[0].replace("-", "/"), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
+        body = "<h1>%s のワンピカ指数</h1><div class=price>¥%s</div><p class=chg>前日 %s　30日 %s　1年 %s</p><p><b>%s</b></p><p class=sub>人気・高額カード100枚の美品の相場の値動きを、1枚ずつ同じ重みで平均し、構成カードの平均価格（円）に換算した指数です（%sから毎日記録）。<a href=\"/index/about/\">計算方法と、この方法を選んだ理由</a></p>%s<a class=cta href=\"/#index\">指数チャートを見る</a>" % (
+            last.replace("-", "/"), "{:,.0f}".format(lastv), fmt(p1), fmt(p30), fmt(p365), E(trend), D[0].replace("-", "/"), spark([(d, v) for d, v in zip(D[-365:], V[-365:])]))
         d = P("daily", last); os.makedirs(d, exist_ok=True)
-        open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%spt（前日%s・30日%s）。%s" % (last.replace("-", "/"), "{:,.2f}".format(lastv), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
+        open(os.path.join(d, "index.html"), "w").write(page("%s ワンピカ指数｜むぎチャート" % last.replace("-", "/"), "%sのワンピカ指数は%s円（前日%s・30日%s）。%s" % (last.replace("-", "/"), "{:,.0f}".format(lastv), fmt(p1), fmt(p30), trend), "/daily/%s/" % last, body, ogp, "summary_large_image"))
         write_x_attach(last, D, V, p1, p30, p365, trend)
-        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv, 2), "unit": "pt", "d1y": None if ago(1) is None else round(lastv - ago(1), 2), "d1p": None if p1 is None else round(p1, 2), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
+        json.dump({"date": last, "url": SITE + "/daily/%s/" % last, "attach": "daily/x_attach.js", "index": {"value": round(lastv), "unit": "yen", "d1y": None if ago(1) is None else round(lastv - ago(1)), "d1p": None if p1 is None else round(p1, 2), "d1": None if p1 is None else round(p1, 1), "d30": None if p30 is None else round(p30, 1), "y1": None if p365 is None else round(p365, 1), "trend": trend}},
                   open(P("daily", "latest.json"), "w"), ensure_ascii=False)
         urls.append(("/daily/%s/" % last, last))
         write_about(ixr, cards, last, D, V)
@@ -313,7 +313,7 @@ g.setLineDash([6,5]);g.strokeStyle='rgba(22,163,74,.55)';g.beginPath();seg(mid);
 g.lineWidth=3;g.lineJoin='round';g.strokeStyle=G;g.beginPath();v.forEach((a,i)=>i?g.lineTo(X(i),Y(a)):g.moveTo(X(i),Y(a)));g.stroke();
 const ex=X(n-1),ey=Y(v[n-1]);g.beginPath();g.arc(ex,ey,6,0,7);g.fillStyle=G;g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();
 // 最新値ラベル
-g.font='bold 16px '+F;const lt=v[n-1].toLocaleString('ja-JP',{minimumFractionDigits:2,maximumFractionDigits:2})+'pt',lw=g.measureText(lt).width+16;g.fillStyle=G;g.beginPath();g.roundRect?g.roundRect(x1+4,ey-14,Math.max(lw,80),28,6):g.rect(x1+4,ey-14,Math.max(lw,80),28);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(lt,x1+12,ey);
+g.font='bold 16px '+F;const lt='¥'+Math.round(v[n-1]).toLocaleString('ja-JP'),lw=g.measureText(lt).width+16;g.fillStyle=G;g.beginPath();g.roundRect?g.roundRect(x1+4,ey-14,Math.max(lw,80),28,6):g.rect(x1+4,ey-14,Math.max(lw,80),28);g.fill();g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(lt,x1+12,ey);
 // 凡例
 const chip=(x,txt,draw)=>{g.font='15px '+F;const w=g.measureText(txt).width+44;g.fillStyle='#fff';g.strokeStyle='#dfe4d9';g.lineWidth=1;g.beginPath();g.roundRect?g.roundRect(x,18,w,30,7):g.rect(x,18,w,30);g.fill();g.stroke();draw(x+10,33);g.fillStyle='#4b5447';g.textAlign='left';g.textBaseline='middle';g.fillText(txt,x+34,33);return x+w+8};
 let lx=28;lx=chip(lx,'ワンピカ指数（美品）',(x,y)=>{g.strokeStyle=G;g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+16,y);g.stroke()});
@@ -351,9 +351,9 @@ def write_x_attach(last, D, V, p1, p30, p365, trend):
             m = int(d[5:7]); ticks.append([i, "%s年%d月" % (d[:4], m) if m == 1 else "%d月" % m])
     d1y = None if len(V) < 2 else V[-1] - V[-2]
     d1p = None if len(V) < 2 or not V[-2] else (V[-1] - V[-2]) / V[-2] * 100
-    lines = ["【ワンピカ指数（美品）】", "✅日付　：%s" % last.replace("-", "/"), "✅指数　：{:,.2f}pt".format(V[-1])]
+    lines = ["【ワンピカ指数（美品）】", "✅日付　：%s" % last.replace("-", "/"), "✅指数　：{:,.0f}円".format(V[-1])]
     if d1y is not None:
-        lines.append("✅前日比：{:+,.2f}pt({:+.2f}%)".format(d1y, d1p))
+        lines.append("✅前日比：{:+,.0f}円({:+.2f}%)".format(d1y, d1p))
     lines += ["", "➡️%s/daily/%s/" % (SITE, last), "#ワンピカ #ワンピースカード"]
     data = {"date": last, "value": round(V[-1]), "vals": [round(v, 2) for _, v in pts], "ticks": ticks, "icon": icon, "text": "\n".join(lines)}
     open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
@@ -367,10 +367,12 @@ def write_about(ixr, cards, last, D, V):
         if c["ki"] >= 0 and c["ki"] < len(keys) and keys[c["ki"]] not in byk: byk[keys[c["ki"]]] = c
     mem = [byk[k] for k in (ixr.get("members") or []) if k in byk]
     start = D[0].replace("-", "/")
+    yi = ixr.get("yen") or {}
+    yen_avg = "{:,}".format(yi.get("avg", 0)); yen_date = (yi.get("date") or "").replace("-", "/")
     li = "".join('<li><a href="/card/%s/">%s</a> <small>%s</small></li>' % (E(c["uid"]), E(c["name"]), E(c["id"])) for c in mem)
     body = f"""<div class="crumb"><a href="/">ホーム</a> &gt; <a href="/#index">ワンピカ指数</a> &gt; 計算方法</div>
 <h1>ワンピカ指数の計算方法</h1>
-<p class="lead">ワンピカ指数は、<b>人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均した指数</b>です。{start}を<b>1,000pt</b>として、毎日更新しています。最新値は <b>{"{:,.2f}".format(V[-1])}pt</b>（{last.replace("-", "/")}）です。</p>
+<p class="lead">ワンピカ指数は、<b>人気・高額カード100枚の「美品の相場」の値動きを、1枚ずつ同じ重みで平均し、構成カードの平均価格（円）に換算した指数</b>です。{start}から毎日更新しています。最新値は <b>{"{:,.0f}".format(V[-1])}円</b>（{last.replace("-", "/")}）です。</p>
 {spark([(d, v) for d, v in zip(D[-365:], V[-365:])])}
 <h2>計算の手順</h2>
 <ol class="steps">
@@ -379,6 +381,7 @@ def write_about(ixr, cards, last, D, V):
 <li><b>同じ重みで値動きを平均する</b><br>選んだ日の価格を基準に、各カードが「基準日の何倍になったか」を計算し、その平均を指数にします。<br><code>指数(t) ＝ 指数(基準日) × 1/T × Σ［カードの価格(t) ÷ カードの価格(基準日)］</code><br>T はその日に価格があるカードの枚数です。</li>
 <li><b>見直しの日は前日の値につなぐ</b><br>構成カードを入れ替えた日も、指数は前日の値から続けます（連鎖方式）。入れ替えによって指数が飛ぶことはありません。</li>
 <li><b>欠けた日・異常値の扱い</b><br>取引の無い日は直前の価格を引き継ぎます（60日まで）。1枚の値動きは基準日の0.2倍〜5倍の範囲に収め、誤った1件の価格で指数が大きく動かないようにしています。相場の計算元を切り替えた日（2026/11/11・2026/12/03）は、その日の値動きを0としてつなぎ直しています。</li>
+<li><b>円に換算する</b><br>上の方法で出した値動きの指数を、直近の見直し日（毎月1日）に、その日の構成カード100枚の平均価格（{yen_avg}円・{yen_date}）と同じになるように換算し、過去の値にも同じ倍率をかけています。そのため値動きの%は換算前と同じで、今日の値は「人気・高額カード100枚の平均価格」の目安になります。毎月の見直しの日に倍率を更新するため、過去の金額がわずかに変わることがあります。</li>
 <li><b>2024/02/24より前（2023/05〜）</b><br>この期間は取引履歴のあるカードが少ないため、取引のあるカードが10枚以上そろう日から同じ方法で計算し、2024/02/24の値につながるように換算しています。構成カードが少ない分、値動きは大きめに出ます。</li>
 </ol>
 <h2>この計算方法を選んだ理由</h2>
@@ -396,13 +399,13 @@ def write_about(ixr, cards, last, D, V):
 <table><tr><th>方法</th><th>特徴</th><th>弱点</th></tr>
 <tr><td>高額上位の単純平均（旧ワンピカ指数）</td><td>計算が分かりやすく、円で表せる</td><td>数枚の高額カードで指数が決まる／毎日構成が変わり過去が書き換わる</td></tr>
 <tr><td>全カードの平均価格</td><td>対象が広い</td><td>安いカードが大量に入り、市場の動きが見えにくい</td></tr>
-<tr><td><b>等ウェイト・連鎖（現在のワンピカ指数）</b></td><td>1枚ずつの値動きを公平に反映／過去が書き換わらない</td><td>値段そのもの（円）ではなくpt表示になる</td></tr></table>
+<tr><td><b>等ウェイト・連鎖（現在のワンピカ指数）</b></td><td>1枚ずつの値動きを公平に反映／過去が書き換わらない</td><td>計算の手順が少し複雑</td></tr></table>
 <h2>注意</h2>
-<p class="sub">指数は相場全体の動きを表す目安で、価格（円）ではありません。各サイトの価格は取得時点のもので、誤りや遅れを含むことがあります。投資・売買の判断はご自身の責任でお願いします。</p>
+<p class="sub">指数の金額は構成カードの平均価格の目安で、特定のカードの価格ではありません。各サイトの価格は取得時点のもので、誤りや遅れを含むことがあります。投資・売買の判断はご自身の責任でお願いします。</p>
 <h2>現在の構成カード（{len(mem)}枚・{(ixr.get("rebalanced") or "").replace("-", "/")}選定）</h2>
 <ul class="mem">{li}</ul>
 <h2>更新履歴</h2>
-<p class="sub">2026/12/09　計算方法を変更しました（旧：販売価格が高い上位100枚の単純平均・円表示 → 新：美品・等ウェイト・連鎖方式・pt表示）。過去の値も新しい方法で計算し直しています。</p>
+<p class="sub">2026/12/09　計算方法を変更しました（旧：販売価格が高い上位100枚の単純平均・円表示 → 新：美品・等ウェイト・連鎖方式・pt表示）。過去の値も新しい方法で計算し直しています。<br>2026/12/13　表示をptから円に変更しました（構成カード100枚の平均価格に換算。値動きの%は変わりません）。</p>
 <a class="cta" href="/#index">指数チャートを見る</a>"""
     d = P("index", "about"); os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "index.html"), "w").write(page("ワンピカ指数の計算方法｜むぎチャート",
@@ -429,7 +432,7 @@ def make_index_image(D, V, p1, p30, p365, trend):
     last = D[-1]; dt = datetime.date.fromisoformat(last)
     g.text((122, 36), "むぎチャート", font=F(fr, 24), fill="#16a34a")
     g.text((122, 62), "%d/%d のワンピカ指数" % (dt.month, dt.day), font=F(fb, 38), fill="#1c1f2a")
-    vt = "{:,.2f}".format(V[-1]); g.text((48, 128), vt, font=F(fb, 84), fill="#1c1f2a"); g.text((58 + g.textlength(vt, font=F(fb, 84)), 176), "pt", font=F(fb, 34), fill="#6b7280")
+    vt = "¥{:,.0f}".format(V[-1]); g.text((48, 128), vt, font=F(fb, 84), fill="#1c1f2a")
     cx = 48
     for lab, p in (("前日", p1), ("30日", p30), ("1年", p365)):
         g.text((cx, 238), lab, font=F(fr, 22), fill="#6b7280")
