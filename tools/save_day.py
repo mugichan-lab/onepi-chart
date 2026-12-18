@@ -77,6 +77,9 @@ def _refs(day, snk):
     return ref
 
 
+import re as _re
+# フィギュア付属・記念品などの特別版（相場のキーに無い仕様）。タイトルにあれば別物として外す
+OTHER_RE = _re.compile(r"レカフィグ|lecafig|金文字|ゴールド文字|フィギュア", _re.I)
 LO, HI = 0.5, 2.0  # 基準相場の0.5倍未満・2倍超の売り切れは使わない
 
 
@@ -112,13 +115,15 @@ def fake_filter(store, day, snk=None):
         R = ref_price(ref.get(k, {}))
         if R is not None and R < 1000: R = None
         w = k in watch
-        if R is None and not w: continue
+        tag = k.split("|")[1] if "|" in k else ""
+        special = OTHER_RE if tag not in ("sign",) else None
+        if R is None and not w and not special: continue
         xs = []
         for site in ("y", "m", "a"):
             v = ent.get(site) or [None, 0, []]
             keep = []
             for it in v[2] or []:
-                if w or (it[1] and (it[1] < LO * R or it[1] > HI * R)):
+                if w or (special and special.search(str(it[2] if len(it) > 2 else ""))) or (R is not None and it[1] and (it[1] < LO * R or it[1] > HI * R)):
                     xs.append([site] + list(it)); nx += 1
                 else:
                     keep.append(it)
