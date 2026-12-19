@@ -59,7 +59,13 @@ def pub_doc(d):
     bmd = {}
     for k in set(bx) | set(bxf):
         a = bx.get(k) or []
-        v = med([a[0] if len(a) > 0 else None, a[6] if len(a) > 6 else None, flea_mix(bxf.get(k))])
+        f = bxf.get(k) or []
+        fm = flea_mix(f)
+        fn = (f[1] or 0) + (f[3] or 0) if len(f) > 3 else 0
+        # カードラッシュの販売価格は在庫があるときだけ使う（在庫なしの価格は古いまま残っていることがある）
+        cr = a[0] if len(a) > 1 and a[0] and (a[1] or 0) > 0 else None
+        # BOXの相場：フリマ・ヤフオクの売り切れ（テープ付き）が3件以上あればそれを使う（買取価格は相場より安いので混ぜない）。少ないときはショップ販売・買取と合わせた中央値
+        v = fm if fm and fn >= 3 else med([cr, a[6] if len(a) > 6 else None, fm])
         if v: bmd[k] = v
     return {"v": "pub1", "date": d.get("date"), "md": ",".join("" if x is None else str(x) for x in md), "bmd": bmd}
 
