@@ -30,9 +30,22 @@ g.fillStyle='#15803d';g.font='bold 18px '+F;g.textAlign='left';g.textBaseline='m
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));
 const fl=new File([blob],'onepika-index-'+P.date+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
 // ホーム画面の投稿欄に、本文と画像を「貼り付け」で入れる（キー入力やファイル選択より確実）
-const ta=document.querySelector('[data-testid=tweetTextarea_0]');if(!ta)return 'NO textarea';ta.focus();
-if(P.text&&ta.innerText.trim().length<5){const d1=new DataTransfer();d1.setData('text/plain',P.text);ta.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d1,bubbles:true,cancelable:true}));await new Promise(r=>setTimeout(r,800))}
+// 旧UI（data-testid）と 2026/12 の新UI（textarea aria-label="いまどうしてる?"）の両方に対応
+const XC=window.__xc={
+ ta:()=>document.querySelector('[data-testid=tweetTextarea_0]')||document.querySelector('main textarea[aria-label="いまどうしてる?"]')||document.querySelector('main textarea'),
+ txt:()=>{const t=XC.ta();return !t?'':(t.tagName==='TEXTAREA'?t.value:t.innerText)},
+ btn:()=>{const o=document.querySelector('[data-testid=tweetButtonInline]');if(o)return o;const t=XC.ta();let r=t;while(r&&r!==document.body){const b=[...r.querySelectorAll('button')].find(b=>b.innerText.trim()==='ポスト');if(b)return b;r=r.parentElement}return null},
+ root:()=>{const t=XC.ta(),b=XC.btn();let r=t;while(r&&b&&!r.contains(b))r=r.parentElement;return r||document},
+ imgs:()=>{const o=document.querySelectorAll('[data-testid=attachments] img').length;if(o)return o;return [...XC.root().querySelectorAll('img,video')].filter(e=>/^(blob:|data:)/.test(e.src||'')||/ton\.twimg\.com|pbs\.twimg\.com\/media/.test(e.src||'')).length},
+ state:()=>({text:XC.txt(),images:XC.imgs(),button:!!XC.btn(),disabled:XC.btn()?(XC.btn().disabled||XC.btn().getAttribute('aria-disabled')==='true'):null}),
+ post:()=>{const b=XC.btn();if(!b)return 'NO button';if(b.disabled||b.getAttribute('aria-disabled')==='true')return 'button disabled';b.click();return 'clicked'}};
+const ta=XC.ta();if(!ta)return 'NO textarea';ta.focus();
+if(P.text&&XC.txt().trim().length<5){
+ if(ta.tagName==='TEXTAREA'){let ok=false;try{ok=document.execCommand('insertText',false,P.text)}catch(e){}
+  if(!ok||XC.txt().trim().length<5){const s=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set;s.call(ta,P.text);ta.dispatchEvent(new Event('input',{bubbles:true}))}}
+ else{const d1=new DataTransfer();d1.setData('text/plain',P.text);ta.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d1,bubbles:true,cancelable:true}))}
+ await new Promise(r=>setTimeout(r,800))}
 const d2=new DataTransfer();d2.items.add(fl);ta.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d2,bubbles:true,cancelable:true}));
-await new Promise(r=>setTimeout(r,3000));
-const nimg=document.querySelectorAll('[data-testid=attachments] img').length;
-return 'attached jpg '+blob.size+' bytes / images '+nimg+' / text '+ta.innerText.trim().length+' chars'})()
+for(let i=0;i<10&&!XC.imgs();i++)await new Promise(r=>setTimeout(r,1000));
+await new Promise(r=>setTimeout(r,1500));
+return 'attached jpg '+blob.size+' bytes / images '+XC.imgs()+' / text '+XC.txt().trim().length+' chars'})()
