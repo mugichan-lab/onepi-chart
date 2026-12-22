@@ -1051,7 +1051,7 @@ function statusNote(){
   if(DATES.length<2) return `<div class="banner">価格の記録は ${DATES[0]} から始まりました。変動率・ランキング・推移グラフは2日目以降に表示されます。</div>`;
   return "";
 }
-const NAV=[["home","ホーム","⌂"],["cards","カード一覧","☰"],["index","指数","📈"],["compare","比較","⚖"],["box","BOX相場","▣"]];  // PSA10（有料）タブは有料プラン開始まで非表示: ["psa","PSA10","★"]
+const NAV=[["home","ホーム","⌂"],["cards","カード一覧","☰"],["index","指数","📈"],["compare","比較","⚖"],["box","BOX相場","▣"]];/* PSA10（有料）タブは有料プラン開始まで非表示: ["psa","PSA10","★"] */
 function navs(active){
   const nt=document.getElementById("ntop");
   if(!nt.querySelector(".pill")){nt.innerHTML=`<span class="pill"></span>`+NAV.map(([k,l])=>`<a href="#${k}" data-k="${k}">${l}</a>`).join("");
