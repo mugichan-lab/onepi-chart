@@ -292,7 +292,7 @@ nav.top{background:rgba(20,28,45,0.036);border:1px solid var(--line)}
 nav.top a{color:var(--ink)}
 nav.top a.on{color:#fff}
 nav.top .pill{background:var(--cta);box-shadow:0 4px 18px rgba(22,163,74,.55)}
-nav.top.hov a:hover{color:#fff}
+nav.top.hov a:hover{color:#fff;transition:color .3s ease .18s}
 .hsearch input{background:rgba(20,28,45,0.048);border:1px solid var(--line);color:var(--ink)}
 .hsearch input::placeholder{color:var(--sub)}
 nav.bottom{background:rgba(20,28,45,0.576);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
@@ -1051,7 +1051,7 @@ function statusNote(){
   if(DATES.length<2) return `<div class="banner">価格の記録は ${DATES[0]} から始まりました。変動率・ランキング・推移グラフは2日目以降に表示されます。</div>`;
   return "";
 }
-const NAV=[["home","ホーム","⌂"],["cards","カード一覧","☰"],["index","指数","📈"],["compare","比較","⚖"],["box","BOX相場","▣"],["psa","PSA10","★"]];
+const NAV=[["home","ホーム","⌂"],["cards","カード一覧","☰"],["index","指数","📈"],["compare","比較","⚖"],["box","BOX相場","▣"]];  // PSA10（有料）タブは有料プラン開始まで非表示: ["psa","PSA10","★"]
 function navs(active){
   const nt=document.getElementById("ntop");
   if(!nt.querySelector(".pill")){nt.innerHTML=`<span class="pill"></span>`+NAV.map(([k,l])=>`<a href="#${k}" data-k="${k}">${l}</a>`).join("");
