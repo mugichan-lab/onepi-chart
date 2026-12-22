@@ -4,7 +4,7 @@
     <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c27a"/><stop offset="1" stop-color="#e0a055"/></linearGradient>
     <linearGradient id="straw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#f2c14e"/></linearGradient>
   </defs>
-  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="30" fill="#12944A"/>
   <!-- 耳 -->
   <path d="M30 54 L24 26 L50 44 Z" fill="#d08a3c"/>
   <path d="M98 54 L104 26 L78 44 Z" fill="#d08a3c"/>
