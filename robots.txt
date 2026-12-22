@@ -2,4 +2,5 @@ User-agent: *
 Allow: /
 Disallow: /secure/
 Disallow: /tools/
+Disallow: /admin/
 Sitemap: https://mugi-chart.com/sitemap.xml

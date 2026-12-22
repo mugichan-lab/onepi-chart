@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>不具合報告の管理｜むぎチャート</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/img/mugi.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/app-180.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--g:#16a34a;--gd:#15803d;--ink:#1c1f2a;--sub:#6b7280;--line:#e5e7eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;-webkit-text-size-adjust:100%}
+header{background:#fff;border-top:4px solid var(--g);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header .in{max-width:900px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+header a.logo{color:var(--ink);text-decoration:none;font-weight:900;font-size:16px;display:flex;align-items:center;gap:8px}
+header img{width:28px;height:28px;border-radius:8px}
+header .who{margin-left:auto;font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:center}
+header button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+main{max-width:900px;margin:0 auto;padding:16px 16px 60px}
+h1{font-size:20px;margin:2px 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;-webkit-overflow-scrolling:touch}
+.tabs button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.tabs button.on{background:var(--g);border-color:var(--g);color:#fff}
+.tabs b{font-weight:800;margin-left:4px}
+.rep{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.rep .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sub)}
+.rep .id{font-weight:800;color:var(--ink);font-size:14px}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.cat{background:#eef2ff;color:#3730a3}
+.st-new{background:#fee2e2;color:#991b1b}.st-checking{background:#fef3c7;color:#92400e}.st-proposed{background:#dbeafe;color:#1e40af}
+.st-approved{background:#ede9fe;color:#5b21b6}.st-fixed{background:#dcfce7;color:#166534}.st-wontfix,.st-duplicate{background:#f3f4f6;color:#4b5563}.st-needs_owner{background:#ffedd5;color:#9a3412}
+.msg{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.7;margin:10px 0}
+.meta{font-size:12px;color:var(--sub);line-height:1.8;word-break:break-all}
+.meta a{color:var(--gd)}
+.ai{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.7}
+.ai b{color:var(--gd)}
+.ai a{color:var(--gd);font-weight:700}
+.act{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.act button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font:inherit;font-size:13px;cursor:pointer}
+.act button.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+.act button.del{color:#b91c1c;margin-left:auto}
+.act select{border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;font-size:13px;background:#fff}
+details{margin-top:8px}
+details summary{font-size:12px;color:var(--sub);cursor:pointer}
+textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:14px;min-height:70px;margin-top:6px}
+.empty{text-align:center;color:var(--sub);padding:40px 0;font-size:14px}
+.login{max-width:380px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.login input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:16px;margin-top:8px}
+.login button{width:100%;margin-top:14px;border:0;border-radius:10px;background:var(--g);color:#fff;font:inherit;font-weight:800;padding:12px;cursor:pointer}
+.err{color:#b91c1c;font-size:13px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1f2a;color:#fff;border-radius:10px;padding:10px 16px;font-size:13px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+.help{font-size:12px;color:var(--sub);line-height:1.7;margin:-4px 0 12px}
+</style></head>
+<body>
+<header><div class="in"><a class="logo" href="/"><img src="/img/app-180.png" alt="">むぎチャート 管理</a><div class="who" id="who"></div></div></header>
+<main id="app"><div class="empty">読み込み中…</div></main>
+<div class="toast" id="toast"></div>
+<script>
+(function(){
+var SB=window.supabase.createClient("https://rzqqhovhzenbgrkwcary.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6cXFob3ZoemVuYmdya3djYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjA1MDAsImV4cCI6MjExMTIzNjUwMH0.7Gj0KAiBxz7uZDazPKOM8MKZzmPhhyYIUPa-63jehqo",{auth:{persistSession:true,autoRefreshToken:true}});
+var CAT={price:"価格・相場",card:"カード名・画像",display:"表示・動作",search:"検索",account:"ログイン・会員",other:"その他"};
+var ST={new:"未対応",checking:"調査中",proposed:"修正案あり",approved:"反映OK",fixed:"直した",needs_owner:"判断が必要",wontfix:"不具合ではない",duplicate:"重複"};
+var TABS=[["todo","要対応",["new","checking","proposed","needs_owner"]],["approved","反映待ち",["approved"]],["done","完了",["fixed","wontfix","duplicate"]],["all","すべて",null]];
+var app=document.getElementById("app"),tab="todo",ROWS=[];
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(t){var e=document.getElementById("toast");e.textContent=t;e.classList.add("on");setTimeout(function(){e.classList.remove("on")},1800)}
+function dt(s){var d=new Date(s);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function safeUrl(u){try{var x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:null}catch(e){return null}}
+async function login(){
+  app.innerHTML='<form class="login" id="lf"><b>管理者ログイン</b><div class="help" style="margin:6px 0 0">むぎチャートの会員アカウント（管理者）でログインしてください。</div><input type="email" id="em" placeholder="メールアドレス" autocomplete="username" required><input type="password" id="pw" placeholder="パスワード" autocomplete="current-password" required><button>ログイン</button><div class="err" id="er"></div></form>';
+  document.getElementById("lf").onsubmit=async function(e){e.preventDefault();var r=await SB.auth.signInWithPassword({email:document.getElementById("em").value,password:document.getElementById("pw").value});if(r.error){document.getElementById("er").textContent="メールアドレスかパスワードが違います";return}start()};
+}
+async function start(){
+  var s=(await SB.auth.getSession()).data.session;
+  if(!s){document.getElementById("who").innerHTML="";return login()}
+  document.getElementById("who").innerHTML=esc(s.user.email)+' <button id="lo">ログアウト</button>';
+  document.getElementById("lo").onclick=async function(){await SB.auth.signOut();start()};
+  var a=await SB.rpc("is_admin");
+  if(a.error||!a.data){app.innerHTML='<div class="empty">このアカウントには管理者の権限がありません。</div>';return}
+  load();
+}
+async function load(){
+  var r=await SB.from("bug_reports").select("*").order("id",{ascending:false}).limit(500);
+  if(r.error){app.innerHTML='<div class="empty">読み込めませんでした：'+esc(r.error.message)+'</div>';return}
+  ROWS=r.data;render();
+}
+function render(){
+  var cnt=function(sts){return ROWS.filter(function(x){return !sts||sts.indexOf(x.status)>=0}).length};
+  var cur=TABS.filter(function(t){return t[0]===tab})[0];
+  var list=ROWS.filter(function(x){return !cur[2]||cur[2].indexOf(x.status)>=0});
+  var h='<h1>不具合報告</h1><div class="help">毎日18:41にClaudeが「未対応」の報告を調べ、直せるものは修正案（プレビュー）を用意します。プレビューを見て良ければ「反映OK」を押してください。反映はチャットでClaudeに「反映OKのものを反映して」と頼むと行います。</div>';
+  h+='<div class="tabs">'+TABS.map(function(t){return '<button data-t="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+'<b>'+cnt(t[2])+'</b></button>'}).join("")+'<button id="rl" title="再読み込み">↻</button></div>';
+  if(!list.length)h+='<div class="empty">報告はありません</div>';
+  h+=list.map(function(x){
+    var pu=x.page_url?(safeUrl(x.page_url)?'<a href="'+esc(safeUrl(x.page_url))+'" target="_blank" rel="noopener noreferrer">'+esc(x.page_url)+'</a>':esc(x.page_url)):"—";
+    var pv=x.branch?'https://'+encodeURIComponent(x.branch)+'.mugi-chart.pages.dev/':null;
+    var ai=(x.note||x.branch)?'<div class="ai"><b>Claudeの調査</b>'+(x.handled_at?'（'+dt(x.handled_at)+'）':'')+'<br>'+esc(x.note||"")+(pv?'<br>プレビュー：<a href="'+pv+'" target="_blank" rel="noopener">'+esc(x.branch)+'.mugi-chart.pages.dev ↗</a>':"")+'</div>':"";
+    var btn='';
+    if(x.status==="proposed")btn+='<button class="pri" data-s="approved" data-id="'+x.id+'">反映OK</button>';
+    if(["fixed","wontfix","duplicate"].indexOf(x.status)<0)btn+='<button data-s="wontfix" data-id="'+x.id+'">対応しない</button>';
+    if(x.status!=="new")btn+='<button data-s="new" data-id="'+x.id+'">Claudeに調べ直させる</button>';
+    return '<div class="rep"><div class="top"><span class="id">#'+x.id+'</span><span class="tag st-'+x.status+'">'+(ST[x.status]||x.status)+'</span><span class="tag cat">'+(CAT[x.category]||x.category)+'</span><span>'+dt(x.created_at)+'</span></div>'
+      +'<div class="msg">'+esc(x.message)+'</div>'
+      +'<div class="meta">ページ：'+pu+(x.contact?'<br>連絡先：'+esc(x.contact):"")+'</div>'
+      +ai
+      +'<div class="act">'+btn+'<select data-id="'+x.id+'">'+Object.keys(ST).map(function(k){return '<option value="'+k+'"'+(k===x.status?" selected":"")+'>'+ST[k]+'</option>'}).join("")+'</select><button class="del" data-del="'+x.id+'">削除</button></div>'
+      +'<details><summary>メモを編集・ブラウザ情報</summary><textarea data-note="'+x.id+'">'+esc(x.note||"")+'</textarea><div class="act"><button data-save="'+x.id+'">メモを保存</button></div><div class="meta">'+esc(x.user_agent||"")+'</div></details></div>';
+  }).join("");
+  app.innerHTML=h;
+  app.querySelectorAll(".tabs button[data-t]").forEach(function(b){b.onclick=function(){tab=b.dataset.t;render()}});
+  document.getElementById("rl").onclick=load;
+  app.querySelectorAll("button[data-s]").forEach(function(b){b.onclick=function(){setSt(+b.dataset.id,b.dataset.s)}});
+  app.querySelectorAll("select[data-id]").forEach(function(s){s.onchange=function(){setSt(+s.dataset.id,s.value)}});
+  app.querySelectorAll("button[data-save]").forEach(function(b){b.onclick=async function(){var id=+b.dataset.save,v=app.querySelector('textarea[data-note="'+id+'"]').value;var r=await SB.from("bug_reports").update({note:v}).eq("id",id);if(r.error)return toast("保存できませんでした");ROWS.forEach(function(x){if(x.id===id)x.note=v});toast("メモを保存しました")}});
+  app.querySelectorAll("button[data-del]").forEach(function(b){b.onclick=async function(){var id=+b.dataset.del;if(!confirm("#"+id+" を削除します。元に戻せません。よろしいですか？"))return;var r=await SB.from("bug_reports").delete().eq("id",id);if(r.error)return toast("削除できませんでした");ROWS=ROWS.filter(function(x){return x.id!==id});render();toast("削除しました")}});
+}
+async function setSt(id,s){var r=await SB.from("bug_reports").update({status:s}).eq("id",id);if(r.error)return toast("変更できませんでした");ROWS.forEach(function(x){if(x.id===id)x.status=s});render();toast("「"+ST[s]+"」にしました")}
+start();
+})();
+</script>
+</body></html>

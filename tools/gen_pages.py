@@ -259,7 +259,7 @@ def main():
     sm += ["<url><loc>%s%s</loc><lastmod>%s</lastmod></url>" % (SITE, u, d) for u, d in urls]
     sm.append("</urlset>")
     open(P("sitemap.xml"), "w").write("\n".join(sm))
-    open(P("robots.txt"), "w").write("User-agent: *\nAllow: /\nDisallow: /secure/\nDisallow: /tools/\nSitemap: %s/sitemap.xml\n" % SITE)
+    open(P("robots.txt"), "w").write("User-agent: *\nAllow: /\nDisallow: /secure/\nDisallow: /tools/\nDisallow: /admin/\nSitemap: %s/sitemap.xml\n" % SITE)
     print("pages", n, "packs", len(bypack), "urls", len(urls))
 
 
