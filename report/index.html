@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>不具合の報告｜むぎチャート</title>
+<meta name="description" content="むぎチャート（ワンピースカード相場チャート）の価格のおかしな点や表示の不具合を報告するページです。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/img/app-192.png">
+<style>
+:root{--g:#16a34a;--gd:#15803d;--ink:#1c1f2a;--sub:#6b7280;--line:#e5e7eb;--bg:#f6f7f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;-webkit-text-size-adjust:100%}
+header{background:#fff;border-top:4px solid var(--g);border-bottom:1px solid var(--line)}
+header .in{max-width:720px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:10px}
+header a{color:var(--ink);text-decoration:none;font-weight:900;font-size:18px;display:flex;align-items:center;gap:8px}
+header img{width:32px;height:32px;border-radius:9px}
+main{max-width:720px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:22px;margin:4px 0 6px}
+p.lead{color:var(--sub);font-size:14px;line-height:1.7;margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px}
+label:first-child{margin-top:0}
+label small{font-weight:400;color:var(--sub);margin-left:6px}
+.cats{display:flex;flex-wrap:wrap;gap:8px}
+.cats input{position:absolute;opacity:0;pointer-events:none}
+.cats span{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;background:#fff;transition:.15s}
+.cats input:checked+span{background:var(--g);border-color:var(--g);color:#fff}
+.cats input:focus-visible+span{outline:2px solid var(--gd);outline-offset:2px}
+input[type=text],input[type=url],textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+textarea{min-height:150px;resize:vertical;line-height:1.6}
+input:focus,textarea:focus{outline:2px solid #bbf7d0;border-color:var(--g)}
+.cnt{text-align:right;font-size:12px;color:var(--sub);margin-top:4px}
+button{margin-top:20px;width:100%;border:0;border-radius:12px;background:var(--g);color:#fff;font:inherit;font-weight:800;font-size:16px;padding:14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:12px}
+.msg{border-radius:12px;padding:14px;margin-top:14px;font-size:14px;line-height:1.7;display:none}
+.msg.ok{display:block;background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+.msg.ng{display:block;background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
+.hp{position:absolute;left:-9999px}
+.back{display:inline-block;margin-top:18px;color:var(--gd);font-size:14px}
+</style></head>
+<body>
+<header><div class="in"><a href="/"><img src="/img/app-192.png" alt="">むぎチャート</a></div></header>
+<main>
+<h1>不具合の報告</h1>
+<p class="lead">価格がおかしい、画像が違う、表示が崩れているなど、気づいたことを教えてください。いただいた報告はすべて確認し、順次直していきます（個別の返信はしていません）。</p>
+<form class="card" id="f" novalidate>
+  <label>どんな不具合ですか？</label>
+  <div class="cats" role="radiogroup">
+    <label style="margin:0"><input type="radio" name="cat" value="price" checked><span>価格・相場がおかしい</span></label>
+    <label style="margin:0"><input type="radio" name="cat" value="card"><span>カード名・画像が違う</span></label>
+    <label style="margin:0"><input type="radio" name="cat" value="display"><span>表示が崩れる・動かない</span></label>
+    <label style="margin:0"><input type="radio" name="cat" value="search"><span>検索で見つからない</span></label>
+    <label style="margin:0"><input type="radio" name="cat" value="account"><span>ログイン・会員</span></label>
+    <label style="margin:0"><input type="radio" name="cat" value="other"><span>その他</span></label>
+  </div>
+  <label for="url">対象のページ<small>任意・URLかカード名</small></label>
+  <input type="text" id="url" maxlength="500" placeholder="例：https://mugi-chart.com/#card-… ／ ナミ EB05-055">
+  <label for="msg">内容<small>必須</small></label>
+  <textarea id="msg" maxlength="2000" placeholder="例：ナミの描き下ろしパラレルの相場が、ショップの価格よりかなり安く表示されています。"></textarea>
+  <div class="cnt"><span id="n">0</span> / 2000</div>
+  <label for="contact">連絡先<small>任意・詳しく聞きたいときだけ連絡します</small></label>
+  <input type="text" id="contact" maxlength="200" placeholder="メールアドレス または XのID（@〜）">
+  <input type="text" class="hp" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button type="submit" id="b">送信する</button>
+  <div class="msg" id="r" role="status"></div>
+  <p class="note">送信内容は不具合の確認と修正のためだけに使います。お使いのブラウザの種類（機種・OS）もあわせて記録します。</p>
+</form>
+<a class="back" href="/">← むぎチャートに戻る</a>
+</main>
+<script>
+(function(){
+  var SB="https://rzqqhovhzenbgrkwcary.supabase.co",KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ6cXFob3ZoemVuYmdya3djYXJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU2NjA1MDAsImV4cCI6MjExMTIzNjUwMH0.7Gj0KAiBxz7uZDazPKOM8MKZzmPhhyYIUPa-63jehqo";
+  var q=new URLSearchParams(location.search),f=document.getElementById("f"),m=document.getElementById("msg"),u=document.getElementById("url"),b=document.getElementById("b"),r=document.getElementById("r");
+  if(q.get("page"))u.value=q.get("page").slice(0,500);
+  if(q.get("cat")){var c=document.querySelector('input[name=cat][value="'+q.get("cat")+'"]');if(c)c.checked=true}
+  m.addEventListener("input",function(){document.getElementById("n").textContent=m.value.length});
+  var sent=0;
+  f.addEventListener("submit",async function(e){
+    e.preventDefault();r.className="msg";
+    if(document.getElementById("hp").value)return;
+    var t=m.value.trim();
+    if(t.length<5){r.className="msg ng";r.textContent="内容を5文字以上で書いてください。";m.focus();return}
+    if(sent>=3){r.className="msg ng";r.textContent="続けて送信できるのは3件までです。時間をおいてからお願いします。";return}
+    b.disabled=true;b.textContent="送信中…";
+    try{
+      var body={category:(document.querySelector("input[name=cat]:checked")||{}).value||"other",page_url:u.value.trim().slice(0,500)||null,message:t.slice(0,2000),contact:document.getElementById("contact").value.trim().slice(0,200)||null,user_agent:navigator.userAgent.slice(0,400)};
+      var res=await fetch(SB+"/rest/v1/bug_reports",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify(body)});
+      if(!res.ok)throw new Error(res.status);
+      sent++;r.className="msg ok";r.textContent="送信しました。ご報告ありがとうございます！確認して直していきます。";m.value="";document.getElementById("n").textContent="0";
+    }catch(err){r.className="msg ng";r.textContent="送信できませんでした。通信状況を確かめて、もう一度お試しください。"}
+    b.disabled=false;b.textContent="送信する";
+  });
+})();
+</script>
+</body></html>
