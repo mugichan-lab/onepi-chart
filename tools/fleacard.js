@@ -88,7 +88,7 @@ if (typeof module !== "undefined") module.exports = OPBOX;
   function tagOf(t) {
     if (/サイン/.test(t)) return "sign";
     // フィギュア付属・記念品など、別売りの特別版（相場のキーに無い仕様）
-    if (/レカフィグ|lecafig|金文字|ゴールド文字|フィギュア/i.test(t)) return "other";
+    if (/レカフィグ|lecafig|金文字|ゴールド文字|フィギュア|新規イラスト|イラスト違い|ワンピースデー|one\s*piece\s*day|応募者全員|vジャンプ|フラッグシップ|優勝記念|チャンピオンシップ/i.test(t)) return "other";
     if (/金背景|ゴールド背景/.test(t)) return "gold";
     if (/銀背景|シルバー背景/.test(t)) return "silver";
     if (/レッド\s*(スーパー|コミ|sp)|赤\s*(コミパラ|スーパー)|rsp/i.test(t)) return "rsp";

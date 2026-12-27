@@ -79,7 +79,9 @@ def _refs(day, snk):
 
 import re as _re
 # フィギュア付属・記念品などの特別版（相場のキーに無い仕様）。タイトルにあれば別物として外す
-OTHER_RE = _re.compile(r"レカフィグ|lecafig|金文字|ゴールド文字|フィギュア", _re.I)
+OTHER_RE = _re.compile(r"レカフィグ|lecafig|金文字|ゴールド文字|フィギュア"
+                      # 配布・記念品・差し替え版など、相場のキーに無い別バージョン
+                      r"|新規イラスト|イラスト違い|ワンピースデー|one\s*piece\s*day|応募者全員|vジャンプ|フラッグシップ|優勝記念|チャンピオンシップ", _re.I)
 LO, HI = 0.5, 2.0  # 基準相場の0.5倍未満・2倍超の売り切れは使わない
 
 
@@ -102,6 +104,16 @@ def fake_filter(store, day, snk=None):
     except Exception:
         watch = {}
     ref = _refs(day, snk)
+    # 遊々亭の参考価格（data/cards.json の ysell）をキーごとに
+    YS = {}
+    try:
+        km = json.load(open(os.path.join(ROOT, "tools", "keymeta.json")))
+        ys = {c["uid"]: c.get("ysell") for c in json.load(open(os.path.join(ROOT, "data", "cards.json")))["cards"]}
+        for kk, mm in km.items():
+            v = ys.get((mm or {}).get("uid"))
+            if v: YS[kk] = float(v)
+    except Exception:
+        pass
     med = lambda L: int(round(statistics.median([x[1] for x in L]))) if L else None
     nx = 0
     for k, ent in store.items():
@@ -113,7 +125,12 @@ def fake_filter(store, day, snk=None):
             if it[0] not in set(y[0] for y in L): L.append(it)
             ent[site] = [med(L), len(L), L]
         R = ref_price(ref.get(k, {}))
-        if R is not None and R < 1000: R = None
+        if R is None and YS.get(k):
+            R = YS[k]  # ショップ・スニダンの価格が無いときは遊々亭の参考価格を使う
+        cheap = R is not None and R < 1000
+        # 1,000円未満のカードは安い側のブレが大きいので、高すぎる売り切れ（別仕様の混入）だけを外す
+        hi_lim = (max(3 * R, R + 1000) if cheap else HI * R) if R is not None else None
+        lo_lim = (LO * R if not cheap else 0) if R is not None else None
         w = k in watch
         tag = k.split("|")[1] if "|" in k else ""
         special = OTHER_RE if tag not in ("sign",) else None
@@ -123,7 +140,7 @@ def fake_filter(store, day, snk=None):
             v = ent.get(site) or [None, 0, []]
             keep = []
             for it in v[2] or []:
-                if w or (special and special.search(str(it[2] if len(it) > 2 else ""))) or (R is not None and it[1] and (it[1] < LO * R or it[1] > HI * R)):
+                if w or (special and special.search(str(it[2] if len(it) > 2 else ""))) or (R is not None and it[1] and (it[1] < lo_lim or it[1] > hi_lim)):
                     xs.append([site] + list(it)); nx += 1
                 else:
                     keep.append(it)
