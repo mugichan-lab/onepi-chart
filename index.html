@@ -1008,6 +1008,9 @@ const valAgo=(a,d)=>{for(let i=a.length-1-d;i>=0;i--) if(a[i]!=null) return a[i]
 const cur=(c,f)=>c.ki<0?null:lastVal(series(c,f));
 function chg(c,f,d){const a=series(c,f),n=lastVal(a);if(n==null||DATES.length<2)return null;const o=valAgo(a,Math.min(d,DATES.length-1));if(o==null||o===0)return null;return {now:n,old:o,diff:n-o,pct:(n-o)/o*100};}
 const price=c=>c.ki<0?c.ysell:(cur(c,"cm")??c.ysell);
+// 値上がり・値下がりランキング用：今か比べる日の相場が1,000円以上（どちらも300円以上）で、両方の日に相場があるカードだけ
+const MOVE_MIN=1000,MOVE_FLOOR=300;
+function mchg(c,d){if(c.ki<0)return null;const x=chg(c,"cm",d);if(!x)return null;const hi=Math.max(x.now,x.old),lo=Math.min(x.now,x.old);return hi>=MOVE_MIN&&lo>=MOVE_FLOOR?x:null}
 const isRef=c=>c.ki<0||cur(c,"cm")==null;
 const BUILD="2026-11-12 22:00";
 
@@ -1076,10 +1079,10 @@ function bindCards(root){root.querySelectorAll("[data-uid]").forEach(e=>e.onclic
 const SORTS={
   priceHigh:{l:"価格が高い順",v:c=>price(c),d:-1},
   priceLow:{l:"価格が安い順",v:c=>price(c),d:1},
-  rise7:{l:"高騰順（7日）",v:c=>chg(c,"cm",7)?.pct,d:-1,show:c=>pctBadge(chg(c,"cm",7)),nz:1},
-  fall7:{l:"下落順（7日）",v:c=>chg(c,"cm",7)?.pct,d:1,show:c=>pctBadge(chg(c,"cm",7)),nz:1},
-  rise30:{l:"高騰順（30日）",v:c=>chg(c,"cm",30)?.pct,d:-1,show:c=>pctBadge(chg(c,"cm",30)),nz:1},
-  fall30:{l:"下落順（30日）",v:c=>chg(c,"cm",30)?.pct,d:1,show:c=>pctBadge(chg(c,"cm",30)),nz:1},
+  rise7:{l:"高騰順（7日）",v:c=>mchg(c,7)?.pct,d:-1,show:c=>pctBadge(chg(c,"cm",7)),nz:1},
+  fall7:{l:"下落順（7日）",v:c=>mchg(c,7)?.pct,d:1,show:c=>pctBadge(chg(c,"cm",7)),nz:1},
+  rise30:{l:"高騰順（30日）",v:c=>mchg(c,30)?.pct,d:-1,show:c=>pctBadge(chg(c,"cm",30)),nz:1},
+  fall30:{l:"下落順（30日）",v:c=>mchg(c,30)?.pct,d:1,show:c=>pctBadge(chg(c,"cm",30)),nz:1},
   buyHigh:{l:"買取価格が高い順",v:c=>cur(c,"mb"),d:-1,show:c=>`<span class="badge flat">買取 ${yen(cur(c,"mb"))}</span>`},
   buyRise7:{l:"買取高騰順（7日）",v:c=>chg(c,"mb",7)?.pct,d:-1,show:c=>pctBadge(chg(c,"mb",7)),nz:1},
   stockRise:{l:"在庫増加順（カードラッシュ）",v:c=>chg(c,"cs",7)?.diff,d:-1,show:c=>pctBadge(chg(c,"cs",7),"個"),nz:1},
@@ -2233,7 +2236,7 @@ function renderHome2(){
     ${hl(hi[0],"いちばん高いカード","gold",`<span class="badge flat">${esc(hi[0]?.rar||"")}</span>`)}</div></section>`:""}
   <section class="msec"><div class="msh"><h2>ランキング</h2>
     <div class="mtabs">${TABS.map(([k,l])=>`<button class="${HTAB.k===k?"on":""}" data-ht="${k}">${l}</button>`).join("")}</div>
-    ${HTAB.k==="rise"||HTAB.k==="fall"?`<div class="mper">${[7,30].map(d=>`<button class="${HTAB.d===d?"on":""}" data-hd="${d}">${d}日</button>`).join("")}</div>`:""}
+    ${HTAB.k==="rise"||HTAB.k==="fall"?`<div class="mper">${[7,30].map(d=>`<button class="${HTAB.d===d?"on":""}" data-hd="${d}">${d}日</button>`).join("")}</div><span class="foot" style="margin-left:6px">相場1,000円以上のカードが対象</span>`:""}
     <a class="mmore" href="#cards" data-sort="${key}">すべて見る →</a></div>
     ${top.length?`<div class="mrank">${top.map(tile).join("")}</div>`:`<div class="empty">${ok?"データが2日分以上たまると表示されます":"価格データの読み込み後に表示されます"}</div>`}</section>
   ${nb.length?`<section class="msec"><div class="msh"><h2>新しいBOXの相場</h2><a class="mmore" href="#box">BOX相場をすべて見る →</a></div><div class="bgrid mnb">${nb.map(b=>bxCard(b,free)).join("")}</div></section>`:""}
