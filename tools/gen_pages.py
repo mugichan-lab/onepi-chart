@@ -367,7 +367,7 @@ def write_x_attach(last, D, V, p1, p30, p365, trend):
     lines = ["【ワンピカ指数（美品）】", "✅日付　：%s" % last.replace("-", "/"), "✅指数　：{:,.0f}円".format(V[-1])]
     if d1y is not None:
         lines.append("✅前日比：{:+,.0f}円({:+.2f}%)".format(d1y, d1p))
-    lines += ["", "➡️%s/daily/%s/" % (SITE, last), "#ワンピカ #ワンピースカード"]
+    lines += ["", "➡️%s/" % SITE, "#ワンピカ #ワンピースカード"]
     data = {"date": last, "value": round(V[-1]), "vals": [round(v, 2) for _, v in pts], "ticks": ticks, "icon": icon, "text": "\n".join(lines)}
     open(P("daily", "x_attach.js"), "w").write(X_ATTACH_JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))))
 
