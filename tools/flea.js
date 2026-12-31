@@ -95,6 +95,17 @@ var OPBOX = (function () {
   };
   // 1BOX（1個）の未開封品だけを残すための除外条件
   var BAD = /([2-9２-９]|[1-9]\d)\s*(box|ボックス|個|点)|box\s*[×x*]\s*[2-9]|カートン|まとめ|空箱|空き箱|外箱のみ|開封済|開封品|バラ|シングル|1枚|カードのみ|パック\s*[1-9](?!\d)|(?<!\d)([1-9]|1[0-9])\s*パック|スリーブ|プレイマット|ストレージ|中国|簡体|繁体|英語|english|韓国|アジア|asia|海外版|鑑定|psa|オリパ|プロモ|未開封パック|ジャンク|抜き|サーチ済/i;
+  // 他のTCG・複数BOX・パックの詰め合わせ（「1BOX分 24p」など）を除く
+  var OTHER = /ドラゴンボール|dragon\s*ball|fb0\d|ポケモン|ポケカ|遊戯王|ユニオンアリーナ|ガンダム|デジモン|ヴァイス|各\s*[0-9０-９]*\s*(box|ボックス)|(box|ボックス)\s*分|統一パック/i;
+  // タイトルが key 以外のBOXの条件にも当てはまるか（例:「双璧の覇者と500年後の未来」「ヒロインズエディション 受け継がれる意志」）
+  function others(M, key, t) {
+    var n = M.norm(t);
+    for (var i = 0; i < M.L.length; i++) {
+      var b = M.L[i];
+      if (b[0] !== key && b[4].test(n) && !(b[5] && b[5].test(n))) return true;
+    }
+    return false;
+  }
   function median(a) { if (!a.length) return null; a = a.slice().sort(function (x, y) { return x - y; }); var m = a.length >> 1; return a.length % 2 ? a[m] : Math.round((a[m - 1] + a[m]) / 2); }
   // テープカット（シュリンク代わりの公式テープを切ったもの）かどうか
   var CUT = /テープ\s*(カット|cut|なし|無し|無|切|剥が|はが|外)|カット済|テープレス|ノーテープ/i;
@@ -103,6 +114,8 @@ var OPBOX = (function () {
     var ok = list.filter(function (x) {
       if (!x.p || BAD.test(x.t)) return false;
       if (M.match(x.t) !== key) return false;
+      // ほかの商品とのセット出品（別の弾・別のTCGの名前も入っているもの）は除く（不具合報告#9）
+      if (OTHER.test(x.t) || others(M, key, x.t)) return false;
       if (!/^pcc|base1|family/.test(key) && !/box|ボックス|1箱|24パック|10パック入り/i.test(x.t)) return false;
       if (key === "eb03" && /エディション\s*((2|２)(?![0-9０-９])|vol)|edition\s*(2(?!\d)|vol)/i.test(x.t)) return false;
       return true;
