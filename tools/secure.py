@@ -116,13 +116,15 @@ def changes(days):
             v = _robust(ser, nb)
             vals.append("" if v is None else str(v))
         out[name] = ",".join(vals)
-    bs = [_src_box(d) for d in docs]
+    # BOXは画面の相場（pub_doc の bmd＝グラフに描く値）そのものの変化率にする。
+    # 出どころ別の中央値だと、在庫なしで動かないショップ価格・買取価格に引っぱられて
+    # グラフが動いていても 0.0% になるため（不具合報告#8）
+    bs = [pub_doc(d).get("bmd") or {} for d in docs]
     keys = set(k for b in bs for k in b)
     for nb, name in ((7, "b7"), (30, "b30")):
         out[name] = {}
         for k in keys:
-            ser = [[(b.get(k) or [None] * 3)[s] for b in bs] for s in range(3)]
-            v = _robust(ser, nb)
+            v = _robust([[b.get(k) for b in bs]], nb)
             if v is not None: out[name][k] = v
     return out
 
