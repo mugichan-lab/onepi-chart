@@ -142,6 +142,7 @@ th{background:#f6f2ea;color:var(--sub);font-weight:500;font-size:12px}
 .rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .rel a{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px;text-decoration:none;font-size:12px}
 .rel b{display:block;font-variant-numeric:tabular-nums}
+.rel .ixid{display:block;font-size:10px;color:var(--sub);font-variant-numeric:tabular-nums}
 .cond{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 6px;background:#eef3f8;color:var(--navy)}
 .offlink{display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;text-decoration:none;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:700}
 /* index */
@@ -1342,7 +1343,7 @@ function renderIndex(){
   ${n>=2?`<div class="chartwrap"><canvas id="ic"></canvas></div>`:`<div class="empty">指数チャートは2日分以上のデータがたまると表示されます</div>`}
 </div>
   <h3 class="sh">指数の構成カード（${MEM.length}枚・毎月1日に見直し）</h3>
-  <div class="rel">${MEM.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
+  <div class="rel">${MEM.map(c=>`<a href="#card-${c.uid}">${thumb(c,"sm")}<span>${esc(c.name)}<small class="ixid">${esc(c.id)}${c.rar?" ・ "+esc(c.rar):""}</small><b>${yen(cur(c,"cm"))}</b></span></a>`).join("")}</div>`
   :`<div class="panel empty">価格データの読み込み後に表示されます</div>`}`;
   app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{IXR=+b.dataset.r;tvRange(b,IXR,renderIndex)});
   bindCards(app);
