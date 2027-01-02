@@ -1776,7 +1776,7 @@ function renderBoxV2(free){
   const rk=(dir)=>all.map(b=>({b,x:bxChg(b,0,7)})).filter(o=>o.x&&o.x.diff!==0&&(dir>0?o.x.diff>0:o.x.diff<0)).sort((a,c)=>(c.x.pct-a.x.pct)*dir).slice(0,5);
   const rkHtml=(title,dir)=>{const r=rk(dir);return `<section class="brk"><div class="brh"><h2>${title}</h2><span class="chip">7日間</span><a class="more" href="#box" data-bs="${dir>0?"rise7":"fall7"}">もっと見る ›</a></div>
     ${r.length?`<div class="brl">${r.map((o,i)=>`<a class="brc ${i===0&&dir>0?"top":""}" href="#bx-${o.b.key}"><span class="brn">${i+1}</span><div class="bimg">${bxThumb(o.b,"md")}</div><div class="bnm">${esc(bxShort(o.b))}</div><div class="bpr"><b>${yen(bxPrice(o.b))}</b></div><div class="${dir>0?"up":"down"} bpct">${o.x.pct>=0?"+":""}${o.x.pct.toFixed(1)}%（${o.x.diff>=0?"+":""}${yen(o.x.diff)}）</div></a>`).join("")}</div>`
-    :`<div class="empty">データが2日分以上たまると表示されます</div>`}</section>`};
+    :`<div class="empty">${DATES.length>=2?(dir>0?"この7日間で値上がりしたBOXはありません":"この7日間で値下がりしたBOXはありません"):"データが2日分以上たまると表示されます"}</div>`}</section>`};
   const {n:cnt,html:body}=bxBody(free);
   const kinds=[["","すべて"],["bp","ブースター"],["eb","エクストラ"],["prb","プレミアム"],["pcc","カードコレクション"]];
   app.innerHTML=`${statusNote()}<section class="bhero"><span class="live"><span class="dot"></span>${DATES.length?`最新相場 ${DATES[DATES.length-1].slice(5).replace("-","/")}`:"データを読み込み中"}</span>
